@@ -1,70 +1,24 @@
 ---
-import Nav from './Nav.astro';
-import { Toaster } from 'react-hot-toast';
-
-const DARK_MODE_STYLES: object | undefined = {
-  backgroundColor: '#F1F5F9', // slate-200
-  color: '#111827', // gray-900
-};
-const LIGHT_MODE_STYLES: object | undefined = {
-  backgroundColor: '#64748B', // slate-500
-  color: '#F3F4F6', // gray-100
-};
-
-export interface Props {
-  title: string;
-  description?: string;
-  socialShareImage?: string;
-  preventIndexing?: boolean;
-}
-
-const {
-  title,
-  description = 'Founding engineer at Maven, interested in education, architecture, and programming.',
-  socialShareImage = '/images/social-share.png',
-  preventIndexing = false,
-} = Astro.props;
+import "../styles/site.css";
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
 ---
-
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" class="scheme-light-dark">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Newsreader&display=swap" />
     <title>{title}</title>
-
-    <link rel="shortcut icon" href={'/images/logo.svg'} />
-    <meta name="generator" content={Astro.generator} />
-    <meta name="keywords" content="{keywords}" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={socialShareImage} />
-
-    {
-      preventIndexing && (
-        <>
-          <meta name="robots" content="noindex" />
-          <meta name="googlebot" content="noindex" />
-        </>
-      )
-    }
-
-    <!-- Next.js Analytics -->
-    <script defer src="/_vercel/insights/script.js"></script>
-
-    <!-- Font Awesome -->
-    <!-- Note that I copied these files from node_modules/@fortawesome/fontawesome-free/js/ -->
-    <script defer src="/icons/brands.js"></script>
-    <script defer src="/icons/solid.js"></script>
-    <script defer src="/icons/regular.js"></script>
-    <script defer src="/icons/fontawesome.js"></script>
   </head>
-  <body class="max-w-4xl md:mx-auto prose md:prose-lg dark:prose-invert mx-4">
-    <Nav />
-    <div class="my-4 md:my-8">
-      <slot />
-    </div>
+  <body class="mx-auto max-w-2xl bg-paper px-6 font-serif text-body text-ink">
+    <header class="pt-5 sm:pt-8 lg:pt-13">
+      <a class="inline-flex min-h-11 items-center" href="/">Jonathan Huang</a>
+    </header>
+    <main class="pt-10 pb-24 md:pt-12 lg:pt-18"><slot /></main>
   </body>
-  <Toaster toastOptions={{ style: LIGHT_MODE_STYLES }} client:load />
 </html>

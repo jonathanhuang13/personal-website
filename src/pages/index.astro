@@ -1,25 +1,22 @@
 ---
-import Typewriter from '../components/Typewriter';
-import Layout from '../layouts/Layout.astro';
+import { getCollection } from "astro:content";
+import PublishDate from "../components/PublishDate.astro";
+import Layout from "../layouts/Layout.astro";
+
+const essays = (await getCollection("essays")).sort((a, b) =>
+  b.data.date.localeCompare(a.data.date)
+);
 ---
-
-<Layout title="Jonathan Huang">
-  <div class="flex flex-col items-center justify-center h-80 md:h-96">
-    <span class="text-4xl md:text-6xl font-semibold mb-4 md:mb-6">
-      👋 Hi, I'm{' '}
-      <Typewriter
-        className="inline-block text-slate-400 w-40 md:w-64"
-        text={'Jonathan'}
-        client:load
-      />
-    </span>
-
-    <span class="text-lg md:text-2xl max-w-prose text-center">
-      I'm a founding engineer at{' '}
-      <a class="text-sky-600" href="https://maven.com" target="_blank">
-        Maven
-      </a>
-      , and I'm interested in education 📚, architecture 🏠, and software engineering🧑‍💻.
-    </span>
-  </div>
+<Layout title="Jonathan Huang" description="Writing by Jonathan Huang.">
+  <section>
+    <h1 class="mb-4 border-b border-ink/15 pb-3 text-section">Writing</h1>
+    <ul class="space-y-4.5">
+      {essays.map(({ id, data }) => (
+        <li class="flex items-baseline justify-between gap-4">
+          <a class="wrap-anywhere underline-offset-4 hover:text-interactive hover:underline" href={`/${id}/`}>{data.title}</a>
+          <PublishDate date={data.date} format="medium" />
+        </li>
+      ))}
+    </ul>
+  </section>
 </Layout>

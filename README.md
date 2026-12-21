@@ -1,14 +1,17 @@
-# Personal Website
+# Jonathan Huang
 
-# Development
+Static Astro site with Tailwind CSS, MDX essays and optional React islands. Use Node 26 and pnpm.
 
-## Frontend
+Run `pnpm install` and `pnpm dev` for local development. Use `pnpm check` and `pnpm build` before deploying. The static output is in `dist`.
 
-1. Run `npm run dev`
+## Writing
 
-# Astro Notes
+Create a file in `src/essays` using `hello-world.mdx` as a template. The filename determines the URL. Use a quoted YYYY-MM-DD date in the front matter. The homepage lists posts newest first.
 
-Once migrated to Astro, there are a couple of things that don't work:
+Keep images alongside the essay and reference them with Markdown. For interactive figures, import a React component into MDX and use `client:visible`.
 
-- Blinking cursor on home page
-- Dark mode?
+## Inspiration
+
+- https://jasperlu.com/blog/rl-design-taste/
+- https://www.joshwcomeau.com/css/interactive-guide-to-flexbox/
+- https://ciechanow.ski/curves-and-surfaces/

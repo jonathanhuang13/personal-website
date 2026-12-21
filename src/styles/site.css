@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-mono: "IBM Plex Mono", Menlo, monospace;
+  --color-paper: light-dark(#fefdfb, #191a1c);
+  --color-ink: light-dark(#222220, #edebe6);
+  --color-muted: light-dark(#686761, #b3b2ac);
+  --color-interactive: light-dark(#224fe4, #8eadff);
+  --text-body: 19px;
+  --text-body--line-height: 30px;
+  --text-title: 28px;
+  --text-title--line-height: 36px;
+  --text-section: 22px;
+  --text-section--line-height: 30px;
+}
+
+@layer base {
+  :focus-visible { @apply outline-2 outline-offset-4 outline-interactive; }
+  article p { @apply my-5; }
+  article h2 { @apply mt-10 mb-5 text-section; }
+  article a { @apply text-interactive underline underline-offset-4; }
+}
