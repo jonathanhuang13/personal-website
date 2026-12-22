@@ -1,0 +1,5 @@
+.astro/
+.pnpm-store/
+.vercel/
+dist/
+pnpm-lock.yaml

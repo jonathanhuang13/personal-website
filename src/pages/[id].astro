@@ -4,14 +4,19 @@ import PublishDate from "../components/PublishDate.astro";
 import Layout from "../layouts/Layout.astro";
 
 export async function getStaticPaths() {
-  return (await getCollection("essays")).map(essay => ({
-    params: { id: essay.id }, props: { essay }
+  return (await getCollection("essays")).map((essay) => ({
+    params: { id: essay.id },
+    props: { essay },
   }));
 }
-interface Props { essay: CollectionEntry<"essays"> }
+interface Props {
+  essay: CollectionEntry<"essays">;
+}
 const { essay } = Astro.props;
+
 const { Content } = await render(essay);
 ---
+
 <Layout title={essay.data.title + " · Jonathan Huang"} description={essay.data.description}>
   <article class="wrap-anywhere">
     <PublishDate date={essay.data.date} />

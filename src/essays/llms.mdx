@@ -1,0 +1,137 @@
+---
+title: How LLMs work
+date: "2026-12-21"
+description:
+  How would you write a program that completes “The capital of France is”? Try
+  sampling one token at a time.
+---
+
+import Bigram, { Predictions, EntryCount } from "../components/Bigram.tsx";
+
+Suppose you type `The capital of France is` into a text box and press Enter. How
+would you write a program that responds with <code>Paris</code>?
+
+## Bigram language model
+
+<div class="bigram">
+<div class="stage">
+<Bigram client:load />
+
+<div class="story">
+<section data-step="sample">
+
+Before we dig into how LLMs work, it's worth understanding a simpler model for
+how you might predict the next word in a sentence. One way is the **bigram
+language model**. It works by constructing a table where every row represents
+the probability of the next word given the current word.
+
+With this table, you can simply look at the current word's row and sample from
+it. For example, given the sentence `The capital of France is`, you can look at
+the `is` row and take the next word according to its probability. In this case,
+we would get <code>Paris</code> 50% of the time and Berlin 30% of the time.
+
+```py
+sample(table["is"])
+```
+
+<div class="controls">
+  <button type="button">▶ Run</button> <output aria-live="polite" />
+</div>
+
+</section>
+
+<section data-step="punctuation">
+
+Our vocabulary, however, can't just be made up of words. Since we also have to
+predict punctuation and when to end our generation, we need to include these in
+our vocabulary as well. Each of these elements is considered a token in our
+vocabulary. Our example has a **vocabulary** of 12 **tokens**.
+
+<aside class="vocabulary-note">
+  {/* Note: should be separate section with example of tokenizer */}
+  In reality, LLMs have _many_ more tokens, and these tokens usually aren't
+  whole words. They can be parts of words, special characters, and punctuation.
+  [GPT-2](https://huggingface.co/docs/transformers/model_doc/gpt2)’s tokenizer
+  has 50,257 tokens, and [Llama 3](https://ai.meta.com/blog/meta-Llama-3/)’s has
+  about 128,000. A token can be a whole word or just part of one.
+</aside>
+
+</section>
+
+<section data-step="counts">
+  To create the table for the bigram language model, we can take a large
+  collection of text like the internet and count what comes next after a certain
+  token. We can do this for every token in our vocabulary and then turn the
+  counts into a probability. In this case, a bigram is a pair of consecutive
+  tokens, that is then used to estimate the probability of the second token
+  given the first.
+</section>
+
+<section data-step="generate">
+
+Up to this point, our bigram language model is just used to generate the next
+token. To generate full sentences, we can feed the generated token back into our
+bigram language model to generate the next token. We stop when we pick the end
+marker token.
+
+```py
+tokens = tokenize("The capital of France is")
+
+while True:
+    probabilities = predict_next_token(tokens)
+    next_token = sample(probabilities)
+    if next_token == END:
+        break
+    tokens.append(next_token)
+```
+
+<div class="generated-text" aria-live="polite" />
+</section>
+
+<section data-step="summary">
+
+This type of text generation, where we feed each choice back into the next
+prediction, is **autoregressive**. The model generates text one token at a time,
+using its previous outputs as context for the next prediction.
+
+</section>
+
+<section data-step="compare">
+
+### Problems with the bigram language model
+
+The obvious problem with this approach is that any sentence that ends in the
+word `is` will have the same probabilities. If our original sentence was
+`The capital of Germany is`, it would still use the `is` row to generate the
+next token, and output `Paris`, 50% of the time.
+
+<Predictions />
+
+</section>
+
+<section data-step="pairs">
+
+One simple solution is ot use more context. Instead of using just one token as
+our lookup key, we could use the last two tokens as our lookup key. Now
+`France is` and `Germany is` have separate rows. In fact, we don't have to stop
+at two. We could look back 3 or 10 tokens.
+
+This, however, presents another problem. As we increase the number of tokens we
+look back, the size of our table grows exponentially.
+
+<EntryCount client:load />
+
+</section>
+
+<section data-step="missing">
+
+The other problem is that we might encounter a pair of tokens the model has
+never seen. Suppose we want to write “Paris is the capital of France.” Once we
+type `Paris is`, our model looks up those two tokens, but it has never seen
+`Paris is`. As a result, every entry in that row is zero, and we have no way to
+sample the next token.
+
+</section>
+</div>
+</div>
+</div>

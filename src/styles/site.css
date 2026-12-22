@@ -16,8 +16,19 @@
 }
 
 @layer base {
-  :focus-visible { @apply outline-2 outline-offset-4 outline-interactive; }
-  article p { @apply my-5; }
-  article h2 { @apply mt-10 mb-5 text-section; }
-  article a { @apply text-interactive underline underline-offset-4; }
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-interactive;
+  }
+  article :is(strong, b) {
+    font-weight: 700;
+  }
+  article p {
+    @apply my-5;
+  }
+  article h2 {
+    @apply mt-10 mb-5 text-section;
+  }
+  article a {
+    @apply text-interactive underline underline-offset-4;
+  }
 }

@@ -4,16 +4,22 @@ import PublishDate from "../components/PublishDate.astro";
 import Layout from "../layouts/Layout.astro";
 
 const essays = (await getCollection("essays")).sort((a, b) =>
-  b.data.date.localeCompare(a.data.date)
+  b.data.date.localeCompare(a.data.date),
 );
 ---
+
 <Layout title="Jonathan Huang" description="Writing by Jonathan Huang.">
   <section>
     <h1 class="mb-4 border-b border-ink/15 pb-3 text-section">Writing</h1>
     <ul class="space-y-4.5">
       {essays.map(({ id, data }) => (
         <li class="flex items-baseline justify-between gap-4">
-          <a class="wrap-anywhere underline-offset-4 hover:text-interactive hover:underline" href={`/${id}/`}>{data.title}</a>
+          <a
+            class="wrap-anywhere underline-offset-4 hover:text-interactive hover:underline"
+            href={`/${id}/`}
+          >
+            {data.title}
+          </a>
           <PublishDate date={data.date} format="medium" />
         </li>
       ))}

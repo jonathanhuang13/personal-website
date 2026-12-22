@@ -1,8 +1,13 @@
 ---
 import "../styles/site.css";
-interface Props { title: string; description: string }
+
+interface Props {
+  title: string;
+  description: string;
+}
 const { title, description } = Astro.props;
 ---
+
 <!doctype html>
 <html lang="en" class="scheme-light-dark">
   <head>
@@ -12,13 +17,20 @@ const { title, description } = Astro.props;
     <meta name="description" content={description} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Newsreader&display=swap" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Newsreader:wght@400;700&display=swap"
+    />
     <title>{title}</title>
   </head>
   <body class="mx-auto max-w-2xl bg-paper px-6 font-serif text-body text-ink">
     <header class="pt-5 sm:pt-8 lg:pt-13">
-      <a class="inline-flex min-h-11 items-center" href="/">Jonathan Huang</a>
+      <a class="inline-flex min-h-11 items-center" href="/">
+        Jonathan Huang
+      </a>
     </header>
-    <main class="pt-10 pb-24 md:pt-12 lg:pt-18"><slot /></main>
+    <main class="pt-10 pb-24 md:pt-12 lg:pt-18">
+      <slot />
+    </main>
   </body>
 </html>

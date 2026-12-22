@@ -5,9 +5,13 @@ interface Props {
 }
 
 const { date, format = "long" } = Astro.props;
+
 const label = new Date(date).toLocaleDateString("en-US", {
   dateStyle: format,
   timeZone: "UTC",
 });
 ---
-<time class="block whitespace-nowrap font-mono text-sm/5.5 text-muted" datetime={date}>{label}</time>
+
+<time class="block whitespace-nowrap font-mono text-sm/5.5 text-muted" datetime={date}>
+  {label}
+</time>
