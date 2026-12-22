@@ -18,7 +18,7 @@ const words: Probabilities = {
   London: { The: 1 },
 };
 
-const table: Probabilities = {
+export const table: Probabilities = {
   ...words,
   Paris: { ".": 1 },
   Berlin: { ".": 1 },
@@ -407,7 +407,6 @@ export default function Bigram() {
   const vocabulary = Object.keys(model);
 
   const axis = sampling ? "Current word" : "Current token";
-  const tableClass = expanding ? "expanding" : "";
 
   return (
     <figure ref={figure} className="model">
@@ -425,62 +424,100 @@ export default function Bigram() {
           </>,
           sentence,
         )}
-      <div className="matrix">
-        <table className={paired ? "pairs" : tableClass} aria-label="Next token probabilities">
-          <caption>Next {sampling ? "word" : "token"}</caption>
-          <thead>
-            <tr>
-              <th aria-hidden="true" />
-              {vocabulary.map((word) => (
-                <th scope="col" key={word}>
-                  <span>{word}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {Object.keys(rows).map((word, index) => (
-              <tr
-                key={word}
-                className={
-                  word === current ||
-                  (step === "pairs" && (word === "France is" || word === "Germany is"))
-                    ? "selected"
-                    : ""
-                }
-              >
-                <th scope="row">
-                  {index === 0 && (
-                    <span className="row-axis" aria-hidden="true">
-                      {paired ? "Previous two tokens" : axis}
-                    </span>
-                  )}
-                  {word}
-                </th>
-                {vocabulary.map((to) => {
-                  const picked = word === current && to === next;
-                  const probability = rows[word][to] ?? 0;
-                  const cellClass = probability ? "possible" : "";
-
-                  return (
-                    <td key={to} className={picked ? "picked" : cellClass}>
-                      {expanding && words[word]?.The && to === "The" ? (
-                        <span className="previous">
-                          <span>1.0</span>
-                          <span>0.0</span>
-                        </span>
-                      ) : (
-                        decimal(probability)
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ProbabilityMatrix
+        rows={rows}
+        vocabulary={vocabulary}
+        current={current}
+        next={next}
+        paired={paired}
+        expanding={expanding}
+        highlightPairs={step === "pairs"}
+        caption={sampling ? "Next word" : "Next token"}
+        axis={paired ? "Previous two tokens" : axis}
+      />
       <figcaption>Probability of the next token</figcaption>
     </figure>
+  );
+}
+
+export function ProbabilityMatrix({
+  rows,
+  vocabulary,
+  current,
+  next,
+  caption,
+  axis,
+  paired,
+  expanding,
+  highlightPairs,
+}: {
+  rows: Probabilities;
+  vocabulary: string[];
+  current?: string;
+  next?: string;
+  caption: string;
+  axis: string;
+  paired?: boolean;
+  expanding?: boolean;
+  highlightPairs?: boolean;
+}) {
+  const tableClass = expanding ? "expanding" : "";
+
+  return (
+    <div className="matrix">
+      <table className={paired ? "pairs" : tableClass} aria-label="Next token probabilities">
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th aria-hidden="true" />
+            {vocabulary.map((word) => (
+              <th scope="col" key={word}>
+                <span>{word}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Object.keys(rows).map((word, index) => (
+            <tr
+              key={word}
+              className={
+                word === current ||
+                (highlightPairs && (word === "France is" || word === "Germany is"))
+                  ? "selected"
+                  : ""
+              }
+            >
+              <th scope="row">
+                {index === 0 && (
+                  <span className="row-axis" aria-hidden="true">
+                    {axis}
+                  </span>
+                )}
+                {word}
+              </th>
+              {vocabulary.map((to) => {
+                const picked = word === current && to === next;
+                const probability = rows[word][to] ?? 0;
+                const cellClass = probability ? "possible" : "";
+
+                return (
+                  <td key={to} className={picked ? "picked" : cellClass}>
+                    {expanding && words[word]?.The && to === "The" ? (
+                      <span className="previous">
+                        <span>1.0</span>
+                        <span>0.0</span>
+                      </span>
+                    ) : (
+                      decimal(probability)
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

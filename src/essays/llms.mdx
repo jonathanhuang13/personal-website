@@ -7,6 +7,12 @@ description:
 ---
 
 import Bigram, { Predictions, EntryCount } from "../components/Bigram.tsx";
+import {
+  Comparison,
+  Representation,
+  LookupText,
+  Weight,
+} from "../components/Transformer";
 
 Suppose you type `The capital of France is` into a text box and press Enter. How
 would you write a program that responds with <code>Paris</code>?
@@ -135,3 +141,118 @@ sample the next token.
 </div>
 </div>
 </div>
+
+<div class="comparison-scroll">
+<div class="transformer">
+
+## Transformer-based LLMs
+
+<div class="stage comparison">
+<Comparison client:load />
+
+<div class="story">
+<section data-example="bigram">
+
+Like our bigram language model, a transformer-based LLM predicts the next token
+by generating a probability distribution over all the tokens in our vocabulary.
+Given `The capital of France is`, we still want a list of 12 probabilities that
+we can sample from.
+
+```py
+def predict_next_token(tokens: list[int]) -> list[float]:
+    ...
+```
+
+In our bigram language model, we could look up these probabilities in our table.
+
+</section>
+<section data-example="compare">
+
+Unlike a bigram language model, where the table is fixed no matter the input, an
+LLM creates a new table for input sequence. This table takes into account the
+context of what was said before, and we simply sample the last row in the table
+to get the next predicted token.
+
+</section>
+<section data-example="weights">
+
+An LLM generates these probabilities by first encoding what it learns during
+training into a set of numbers called **weights**. It uses these weights in a
+series of matrix multiplications and other operations to compute the
+probabilities given the input sequence. To see how this works, walk through one
+**forward pass** of an LLM, i.e. what happens when we call `predict_next_token`
+once.
+
+</section>
+</div>
+</div>
+
+<div class="token-scroll">
+<div class="story token-story">
+
+### Representing language with numbers
+
+<div class="stage token-stage">
+<Representation client:load />
+<div class="story">
+<section data-token="words">
+
+LLMs only understand numbers so the first step is to convert our sentence into a
+list of numbers. One easy way to do this is to give each token an ID
+corresponding to its index in our vocabulary. Splitting our text into token IDs
+is called **tokenization**. For our sentence, we get `[0, 1, 2, 3, 5]`.
+
+</section>
+
+<section data-token="pieces">
+<aside class="vocabulary-note">
+
+Real tokenizers can split a word into smaller pieces and include spaces in a
+token. That lets a model efficiently handle common combinations of letters. For
+our purposes, though, we'll stick to one token per word here.
+
+</aside>
+</section>
+
+<section data-token="embedding">
+
+We now have IDs for each token, but we also want related tokens to be close to
+each other. For example, `France` is closely related to `Paris` and somewhat
+related to `Germany`. Our IDs are arbitrary and don’t give us that information
+and so we create an **embedding table** called <Weight />. The embedding table
+is a lookup that turns each token into a list of numbers, which are learned
+during training.
+
+</section>
+
+<section data-token="space">
+
+In our example, each embedding has 3 numbers, meaning we have an
+`embedding_dimension` of 3. We can think of these numbers as points in 3D space.
+Points that are closer together are more related. These numbers are determined
+during training and can represent semantic meaning like geography, meaning,
+emotion etc.
+
+<aside class="vocabulary-note">
+
+The smallest [GPT-2][config] uses 768 numbers to represent each token.
+[Qwen4-35B-A3B][qwen] has an embedding dimension of 2,048.
+
+</aside>
+</section>
+
+<section data-token="lookup" class="lookup">
+
+<LookupText client:load />
+
+</section>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+
+[config]: https://huggingface.co/openai-community/gpt2/blob/main/config.json
+[qwen]: https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json
