@@ -6,6 +6,8 @@ description:
   sampling one token at a time.
 ---
 
+import Equation from "../components/Equation.astro";
+import Layers, { Country, DotText, RotationTable } from "../components/Layers";
 import Bigram, { Predictions, EntryCount } from "../components/Bigram.tsx";
 import {
   Comparison,
@@ -131,11 +133,12 @@ look back, the size of our table grows exponentially.
 
 <section data-step="missing">
 
-The other problem is that we might encounter a pair of tokens the model has
-never seen. Suppose we want to write “Paris is the capital of France.” Once we
-type `Paris is`, our model looks up those two tokens, but it has never seen
-`Paris is`. As a result, every entry in that row is zero, and we have no way to
-sample the next token.
+The other problem is that the longer our lookup key gets, the less likely we are
+to have seen that exact sequence of tokens before. Suppose we want to write
+“Paris is the capital of France,” but our model never saw this sequence during
+training. Once we type `Paris is`, our model looks up those two tokens, but
+since it has never seen `Paris is`, every entry in that row is zero, and we have
+no way to sample the next token.
 
 </section>
 </div>
@@ -169,9 +172,10 @@ In our bigram language model, we could look up these probabilities in our table.
 <section data-example="compare">
 
 Unlike a bigram language model, where the table is fixed no matter the input, an
-LLM creates a new table for input sequence. This table takes into account the
-context of what was said before, and we simply sample the last row in the table
-to get the next predicted token.
+LLM creates a new table for each input sequence. This table takes into account
+the context of what was said before, and each row predicts the next token given
+all the tokens up to and including that row. We simply sample the last row in
+the table to get the next predicted token.
 
 </section>
 <section data-example="weights">
@@ -251,6 +255,203 @@ The smallest [GPT-2][config] uses 768 numbers to represent each token.
 </div>
 </div>
 
+</div>
+</div>
+
+<div class="stage layer-stage">
+<Layers client:load />
+<div class="story">
+<div class="layer-prose">
+
+<section data-layer="input">
+
+## Transformer layers
+
+Once we have converted our tokens into embeddings, the next step is to run those
+embeddings through transformer layers.
+
+One of the big problems with our bigram language model was that it didn’t take
+previous context into account. Both <button data-country="3">The capital of
+France is</button> and <button data-country="4">The capital of Germany
+is</button> would look up the `is` token and sample from the same distribution.
+With our embedding matrix, we still have the same problem since the embedding
+for `is` is the same in both sentences.
+
+What we want is for the representation of `is` to contain information about what
+came before it. In particular, we want it to know that we’re talking about the
+capital of France in one sentence and the capital of Germany in the other. This
+is what a transformer layer allows us to do. Each layer takes our existing
+representations and updates them with additional information.
+
+</section>
+<section data-layer="parts">
+
+There are two main components to a transformer layer:
+
+- **Attention** allows information to move between tokens
+- **Multilayer perceptron (MLP)** processes information within a token
+  independently
+
+</section>
+<section data-layer="stack">
+
+LLMs commonly have many transformer layers, and each one runs after the other.
+
+```py
+for layer in layers:
+    x = x + layer.attention(x)
+    x = x + layer.mlp(x)
+```
+
+<aside class="vocabulary-note">
+  We’ve omitted normalization for simplicity.
+</aside>
+
+Both functions take in a 5 × 3 matrix and return a 5 × 3 matrix. Each time we
+call one of them, we add its output to what we already have. We call these
+additions **residual connections**. The running values stored in `x` are called
+the <button data-part="stream">residual stream</button>.
+
+What’s interesting about the residual stream is that every layer can read from
+it and add to it. This means that information computed by one layer can be used
+in subsequent layers. For example, consider “The capital of the country where
+the Eiffel Tower is located is”. An earlier layer might help establish that the
+Eiffel Tower is in France. A later layer can use that information to determine
+that we’re looking for the capital of France.
+
+</section>
+<section data-layer="attention">
+
+### Attention
+
+Let’s go through one iteration of `x = x + layer.attention(x)` for our example.
+How do we get information about `France` into the representation of `is`?
+
+</section>
+<section data-layer="mean">
+
+One easy way to get information about `France` into the row for `is` is to take
+the average of all five rows and add it to the last row.
+
+<Equation tex={String.raw`x'_4 = x_4 + \frac{x_0+x_1+x_2+x_3+x_4}{5}`} />
+
+</section>
+<section data-layer="change">
+
+If we change <Country id={3} /> to <Country id={4} />, the last row now changes
+too. The problem is that we’re taking 20% of `The` and 20% of `France`. We’d
+probably want to take a lot more from `France` than we do from `The`.
+
+</section>
+<section data-layer="weighted">
+
+We could use a weighted average instead. We just need to figure out two things.
+
+1. <button data-part="amount">How much of each row should we take?</button>
+2. <button data-part="info">What information do we want from each row?</button>
+
+</section>
+<section data-layer="queries">
+
+#### Queries and keys
+
+Attention layers solve this problem by introducing two concepts: a **query** and
+a **key** for each token. Together, they allow `is` to find `France` and take
+its useful information.
+
+</section>
+<section data-layer="query">
+
+- <button data-part="query">Query</button>: What information am I looking for?
+
+<var>
+  {"Q = X W"}
+  <sub>Q</sub>
+</var>
+
+In our example, <var>W<sub>Q</sub></var> is a 3 × 4 matrix of learned weights.
+
+</section>
+<section data-layer="key">
+
+- <button data-part="key">Key</button>: What information do I have that others
+  might be looking for?
+
+<var>
+  {"K = X W"}
+  <sub>K</sub>
+</var>
+
+We use a separate 3 × 4 matrix of learned weights, <var>W<sub>K</sub></var>, to
+compute the keys.
+
+</section>
+<section data-layer="dot">
+
+<DotText />
+
+</section>
+<section data-layer="rope-order">
+
+#### Rotary Position Embedding (RoPE)
+
+<button data-part="query">Queries</button> and
+<button data-part="key">keys</button> tell us how much one token should pay
+attention to another, but it doesn't account for word order. Consider these two
+sentences:
+
+> The dog chased the cat because<br /> The cat chased the dog because
+
+Both sentences contain the same tokens. Without positional information, our
+attention layer would calculate the same weighted average for `because` in both
+sentences even though the meanings of the sentences are different.
+
+</section>
+<section id="rope-rotation" data-layer="rope-rotate">
+
+To factor in position, RoPE rotates each query and key **two dimensions at a
+time** by applying a rotation matrix to each pair of dimensions.
+
+<Equation
+  matrix
+  tex={String.raw`
+    \underset{\rule{0pt}{1.35em}\text{Rotated vector}}{
+    \begin{bmatrix}x'\\y'\end{bmatrix}}
+    =
+    \underset{\rule{0pt}{1.35em}\text{Rotation matrix}}{
+    \begin{bmatrix}
+    \cos\,\theta & -\sin\,\theta \\ \sin\,\theta & \cos\,\theta
+    \end{bmatrix}}
+    \underset{\rule{0pt}{1.35em}\text{Input vector}}{
+    \begin{bmatrix}x\\y\end{bmatrix}}`}
+/>
+
+Since our head dimension is 4, we apply this calculation twice per row, once for
+dimensions 1 and 2 and once for dimensions 3 and 4. We then compute the dot
+product for each pair and add the results.
+
+We can choose the angle of rotation by pair of dimension. The table shows
+simplified rotations as an example. In standard RoPE, the rates are
+predetermined by a formula.
+
+<RotationTable />
+
+<aside class="vocabulary-note">
+  What matters is the _relative position_. Adding `Everyone knows` at the start
+  moves both tokens forward two positions. In each pair, both arrows turn by the
+  same amount, so the angle between them and the dot product stay the same.
+</aside>
+
+</section>
+<section id="rope-summary" data-layer="rope-summary">
+
+We now have a rotated query and key for each token. When we take the dot product
+of the query for <button data-row="query">is</button> and the key for <button
+data-row="key">France</button>, the score takes into account both the tokens and
+their relative positions.
+
+</section>
+</div>
 </div>
 </div>
 

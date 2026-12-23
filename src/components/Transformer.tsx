@@ -1,9 +1,10 @@
 import { createElement, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Dimensions from "./Dimensions";
 import EmbeddingPlot from "./EmbeddingPlot";
 import { ProbabilityMatrix, table } from "./Bigram";
 import "../styles/transformer.css";
 
-const vocabulary = Object.keys(table);
+export const vocabulary = Object.keys(table);
 const ids = [0, 1, 2, 3, 5];
 
 export function Comparison() {
@@ -298,7 +299,7 @@ export function Representation() {
   );
 }
 
-const weights = [
+export const weights = [
   [-0.14, 0.25, 0.1],
   [-0.21, 0.61, 0.72],
   [0.05, -0.13, 0.3],
@@ -320,14 +321,6 @@ const additionalVectors: Record<string, number[]> = {
 
 const plotWeights = vocabulary.map((token, id) => weights[id] ?? additionalVectors[token]);
 
-function Shape() {
-  return (
-    <span className="shape">
-      <button className="length">5</button> × <button className="width">3</button>
-    </span>
-  );
-}
-
 export function Weight() {
   return (
     <var>
@@ -348,8 +341,9 @@ export function LookupText() {
     <>
       <p>
         Given our token IDs and embedding matrix, we can now turn our tokens into embeddings. For{" "}
-        <code>{input.map((id) => vocabulary[id]).join(" ")}</code>, we have a <Shape /> matrix. Each
-        row is the embedding of the corresponding token in our sentence.
+        <code>{input.map((id) => vocabulary[id]).join(" ")}</code>, we have a{" "}
+        <Dimensions rows={input.length} columns={weights[0].length} /> matrix. Each row is the
+        embedding of the corresponding token in our sentence.
       </p>
       <aside className="lookup-caption">
         To get the embedding for{" "}

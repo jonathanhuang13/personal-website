@@ -1,0 +1,33 @@
+.flow-shape {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-muted);
+  font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+.dimension-tip {
+  position: relative;
+}
+.flow-shape .dimension-tip button {
+  cursor: pointer;
+  font: inherit;
+  min-width: max(24px, 1.35em);
+  min-height: max(24px, 1.35em);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  color: var(--color-interactive);
+}
+.dimension-tip [role="tooltip"] {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 0.2em);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: 4px;
+  font: 11px/1.4 var(--font-mono);
+  padding: 0.3em 0.55em;
+  white-space: nowrap;
+}

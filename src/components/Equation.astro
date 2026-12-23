@@ -1,0 +1,30 @@
+---
+import "katex/dist/katex.min.css";
+import { renderToString } from "katex";
+
+interface Props {
+  tex: string;
+  matrix?: boolean;
+}
+
+const { tex, matrix } = Astro.props;
+
+const math = renderToString(tex, {
+  displayMode: true,
+  output: matrix ? "htmlAndMathml" : "mathml",
+});
+---
+
+<div class={matrix ? "display-matrix" : "equation"} set:html={math} />
+
+<style>
+  .equation {
+    margin-block: 1.25em;
+    font-size: clamp(16px, 4.6vw, 21px);
+    overflow-x: auto;
+  }
+  .equation :global(math) {
+    font-family: "STIX Two Math", "Cambria Math", math;
+    padding-block: 0.25em;
+  }
+</style>

@@ -98,9 +98,6 @@
 .transformer:not([data-representing]) .representation {
   visibility: hidden;
 }
-.shape {
-  white-space: nowrap;
-}
 .representation {
   position: sticky;
   grid-column: 2;
@@ -350,12 +347,6 @@
   width: 5ch;
   text-align: right;
 }
-/* Let the plot paragraph pass the reading line before the article ends. */
-@media (min-width: 760px) {
-  .token-stage .lookup:last-child {
-    min-height: 55svh;
-  }
-}
 .lookup-caption {
   font-size: 0.91em;
   line-height: 1.5;
@@ -382,11 +373,18 @@
   width: calc(var(--label) - 0.4em);
   pointer-events: none;
 }
-.token-stage:has(.length:is(:hover, :focus)):not(:has(.width:hover)) .indices,
-.token-stage:has(.length:is(:hover, :focus)):not(:has(.width:hover))
+.token-stage:has(.dimension-tip:first-child button:is(:hover, :focus)):not(
+    :has(.dimension-tip:last-child button:hover)
+  )
+  .indices,
+.token-stage:has(.dimension-tip:first-child button:is(:hover, :focus)):not(
+    :has(.dimension-tip:last-child button:hover)
+  )
   .lookup-result
   .matrix-rows::before,
-.token-stage:has(.width:is(:hover, :focus)):not(:has(.length:hover))
+.token-stage:has(.dimension-tip:last-child button:is(:hover, :focus)):not(
+    :has(.dimension-tip:first-child button:hover)
+  )
   .lookup-diagram
   .dimension-labels {
   outline: 1.5px solid var(--color-interactive);
