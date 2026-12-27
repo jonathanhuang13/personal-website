@@ -46,19 +46,21 @@ export function HeadDimension() {
 export default function Dimensions({
   rows,
   columns,
+  plain = false,
   rowLabel = "Input sequence length",
   columnLabel = "Embedding dimension",
 }: {
+  plain?: boolean;
   rows: number;
   columns: number;
   rowLabel?: string;
   columnLabel?: string;
 }) {
   return (
-    <span className="flow-shape">
-      <Dimension value={rows} label={rowLabel} />
+    <span className="flow-shape" data-plain={plain}>
+      {plain ? rows : <Dimension value={rows} label={rowLabel} />}
       <span className="math-operator">×</span>
-      <Dimension value={columns} label={columnLabel} />
+      {plain ? columns : <Dimension value={columns} label={columnLabel} />}
     </span>
   );
 }

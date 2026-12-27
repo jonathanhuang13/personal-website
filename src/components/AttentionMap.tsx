@@ -1,19 +1,23 @@
 import { renderToString } from "katex";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Dimensions from "./Dimensions";
-import { attentionHead, dot, WQ, WK } from "./layerMath";
+import { attentionHead, dot, WQ, WK, WV, WO } from "./layerMath";
 import "../styles/attention.css";
 
 type Role = "query" | "key";
 type Rows = Record<Role, number>;
 type Cell = { role: Role; i: number; j: number };
-const weights = { query: WQ, key: WK };
-const symbols = { query: "Q", key: "K" };
+const weights = { query: WQ, key: WK, value: WV };
+const symbols = { query: "Q", key: "K", value: "V" };
 
 function format(n: number) {
   if (n === -Infinity) return "−∞";
 
   return (Math.abs(n) < 0.005 ? 0 : n).toFixed(2).replace("-", "−");
+}
+
+function formatWeight(weight: number) {
+  return weight > 0 && weight < 0.005 ? "<0.01" : format(weight);
 }
 
 function MatrixPreview({
@@ -87,6 +91,42 @@ function MatrixPreview({
   );
 }
 
+function ProjectionFormula({
+  role,
+  preview = false,
+  rotated = false,
+}: {
+  role: keyof typeof symbols;
+  preview?: boolean;
+  rotated?: boolean;
+}) {
+  const rotate = rotated && role !== "value";
+
+  const weight = (
+    <var>
+      W<sub>{symbols[role]}</sub>
+    </var>
+  );
+
+  return (
+    <>
+      <var>{symbols[role]}</var> <span className="math-operator">=</span>{" "}
+      {rotate && <span className="rope-function">RoPE(</span>}
+      <var className="input-matrix">X</var>
+      {preview ? <MatrixPreview values={weights[role]}>{weight}</MatrixPreview> : weight}
+      {rotate && <span className="rope-function">)</span>}
+    </>
+  );
+}
+
+function WeightsFormula() {
+  return (
+    <>
+      <var>Weights</var> <span className="math-operator">=</span> softmax(masked_scores)
+    </>
+  );
+}
+
 function ProjectionFormulas({
   active,
   preview = false,
@@ -98,27 +138,15 @@ function ProjectionFormulas({
 }) {
   return (
     <div className="projection-formulas" data-anchor="projection-formulas">
-      {(["query", "key"] as const).map((role) => {
-        const weight = (
-          <var>
-            W<sub>{symbols[role]}</sub>
-          </var>
-        );
-
-        return (
-          <div
-            className={"projection-formula " + role}
-            key={role}
-            data-dim={!!active && role !== active}
-          >
-            <var>{symbols[role]}</var> <span className="math-operator">=</span>{" "}
-            {rotated && <span className="rope-function">RoPE(</span>}
-            <var className="input-symbol">X</var>
-            {preview ? <MatrixPreview values={weights[role]}>{weight}</MatrixPreview> : weight}
-            {rotated && <span className="rope-function">)</span>}
-          </div>
-        );
-      })}
+      {(["query", "key"] as const).map((role) => (
+        <div
+          className={"projection-formula " + role}
+          key={role}
+          data-dim={!!active && role !== active}
+        >
+          <ProjectionFormula role={role} preview={preview} rotated={rotated} />
+        </div>
+      ))}
     </div>
   );
 }
@@ -135,7 +163,7 @@ function Input({
   const peak = Math.max(...input.flat().map(Math.abs));
 
   return (
-    <div className="projection-input">
+    <div className="projection-input" data-anchor="head-input">
       <MatrixPreview values={input} tokens={tokens} selected={selected}>
         <span>
           Input <var>X</var>
@@ -228,7 +256,7 @@ export function ScoreFormula({ step }: { step: string }) {
 
   return (
     <div className="score-formula">
-      Scores <span className="math-operator">=</span>{" "}
+      <var>Scores</var> <span className="math-operator">=</span>{" "}
       {step === "scaling" ? <Fraction top={product} bottom={<RootFour />} /> : product}
     </div>
   );
@@ -279,7 +307,7 @@ export function PositionQuestion() {
       role="group"
       aria-label="What happens to each query and key before we calculate scores?"
     >
-      <div className="projection-input">
+      <div className="projection-input" data-anchor="head-input">
         Input <var>X</var>
       </div>
       <div className="projection-fork" aria-hidden="true" />
@@ -366,8 +394,7 @@ function ScoreMatrix({
                 const rows = { query, key };
                 const active = selected?.query === query && selected?.key === key;
 
-                const value =
-                  showingWeights && score > 0 && score < 0.005 ? "<0.01" : format(score);
+                const value = showingWeights ? formatWeight(score) : format(score);
 
                 return (
                   <td key={key} data-masked={score === -Infinity}>
@@ -475,6 +502,9 @@ export function ProjectionOutput({
 type Position = { i: number; j: number };
 
 function EquationMatrix({
+  tokens,
+  plainDimensions = false,
+  formatValue = format,
   label,
   rowLabel,
   columnLabel = "Head dimension",
@@ -487,6 +517,9 @@ function EquationMatrix({
   select,
   describe,
 }: {
+  tokens?: string[];
+  plainDimensions?: boolean;
+  formatValue?: (value: number) => string;
   label: ReactNode;
   rowLabel?: string;
   columnLabel?: string;
@@ -505,7 +538,7 @@ function EquationMatrix({
       <div className="matrix-slot">
         <div className="bracket" data-highlighted={highlighted}>
           {values.map((r, i) => (
-            <div key={i}>
+            <div key={i} data-token={tokens?.[i]}>
               {r.map((n, j) => {
                 const lit =
                   (row !== undefined || column !== undefined) &&
@@ -518,7 +551,7 @@ function EquationMatrix({
                   <button
                     key={j}
                     data-lit={lit}
-                    aria-label={describe?.(position) + ", " + format(n)}
+                    aria-label={describe?.(position) + ", " + formatValue(n)}
                     onPointerEnter={(e) => {
                       if (e.pointerType === "mouse") inspect?.(position);
                     }}
@@ -527,11 +560,11 @@ function EquationMatrix({
                     onBlur={() => inspect?.()}
                     onClick={() => select(position)}
                   >
-                    {format(n)}
+                    {formatValue(n)}
                   </button>
                 ) : (
                   <span key={j} data-lit={lit}>
-                    {format(n)}
+                    {formatValue(n)}
                   </span>
                 );
               })}
@@ -540,6 +573,7 @@ function EquationMatrix({
         </div>
       </div>
       <Dimensions
+        plain={plainDimensions}
         rows={values.length}
         columns={values[0].length}
         rowLabel={rowLabel}
@@ -674,6 +708,368 @@ export function WeightEquations({
   );
 }
 
+function factor(n: number) {
+  return n < 0 ? "(" + format(n) + ")" : format(n);
+}
+
+function HeadShape({ matrix, scores = false }: { matrix: number[][]; scores?: boolean }) {
+  return (
+    <Dimensions
+      rows={matrix.length}
+      columns={matrix[0].length}
+      columnLabel="Head dimension"
+      plain={scores}
+    />
+  );
+}
+
+function weightFactor(weight: number) {
+  if (weight === 0 || weight >= 0.005) return format(weight);
+
+  const [base, exponent] = weight.toExponential(1).split("e");
+
+  return (
+    <>
+      {base} × 10<sup>{exponent.replace("-", "−")}</sup>
+    </>
+  );
+}
+
+function HeadProduct({
+  model,
+  tokens,
+  part,
+  setHover,
+  selected,
+  select,
+}: {
+  model: ReturnType<typeof attentionHead>;
+  tokens: string[];
+  part: string;
+  setHover: (value?: string) => void;
+  selected: Position;
+  select: (cell: Position) => void;
+}) {
+  const [preview, setPreview] = useState<Position>();
+  const { i, j } = preview ?? selected;
+
+  return (
+    <div className="output-equation head-product">
+      <div className="matrix-equation">
+        <EquationMatrix
+          tone="mix"
+          label="Head"
+          tokens={tokens}
+          values={model.mixValues}
+          row={i}
+          column={j}
+          highlighted={part === "mix"}
+          inspect={(cell) => {
+            setPreview(cell);
+            setHover(cell && "mix");
+          }}
+          select={select}
+          describe={({ i, j }) => "Head for " + tokens[i] + ", component " + (j + 1)}
+        />
+        <MatrixEquals />
+        <EquationMatrix
+          tone="attention-weights"
+          label="Weights"
+          values={model.weights}
+          row={i}
+          highlighted={part === "weights"}
+          plainDimensions
+          formatValue={formatWeight}
+        />
+        <EquationMatrix
+          tone="value"
+          label="V"
+          values={model.value}
+          column={j}
+          highlighted={part === "value"}
+        />
+      </div>
+      <div className="intro-equation">
+        <var className="mix">
+          Head
+          <sub>
+            {tokens[i]}, {j + 1}
+          </sub>
+        </var>
+        <span className="equation-operator math-operator">≈</span>
+        {model.weights[i].map((weight, k) => (
+          <span key={k}>
+            {k > 0 && <span className="equation-operator">+</span>}
+            {weightFactor(weight)}
+            <span className="math-operator">×</span>
+            <span className="value">{factor(model.value[k][j])}</span>
+          </span>
+        ))}
+        <span className="equation-operator math-operator">≈</span>
+        <strong className="mix">{format(model.mixValues[i][j])}</strong>
+      </div>
+    </div>
+  );
+}
+
+function HeadFlow({
+  model,
+  stopAtHead = false,
+}: {
+  model: ReturnType<typeof attentionHead>;
+  stopAtHead?: boolean;
+}) {
+  return (
+    <div className="head-flow">
+      <div className="head-fork" aria-hidden="true" />
+      {(["query", "key", "value"] as const).map((role) => (
+        <div key={role} className={"head-projection " + role}>
+          <div>
+            <ProjectionFormula role={role} rotated />
+          </div>
+          <HeadShape matrix={model[role]} />
+        </div>
+      ))}
+      <div className="score-path">
+        <div className="head-join" aria-hidden="true" />
+        <div className="head-operation">
+          <ScoreFormula step="scaling" />
+          <HeadShape matrix={model.scores} scores />
+        </div>
+        <div className="head-line" aria-hidden="true" />
+        <div className="head-operation">
+          <div>
+            <WeightsFormula />
+          </div>
+          <HeadShape matrix={model.weights} scores />
+        </div>
+      </div>
+      <div className="value-rail" aria-hidden="true" />
+      <div className="head-join mix-join" aria-hidden="true" />
+      {!stopAtHead && (
+        <>
+          <div className="head-operation head-mix">
+            <div>
+              <var className="mix">Head</var> <span className="math-operator">=</span>{" "}
+              <var>Weights</var> <var className="value">V</var>
+            </div>
+            <HeadShape matrix={model.mixValues} />
+          </div>
+          <div className="head-line" aria-hidden="true" />
+        </>
+      )}
+    </div>
+  );
+}
+
+function ResidualConnection({
+  model,
+  part,
+}: {
+  model: ReturnType<typeof attentionHead>;
+  part: string;
+}) {
+  const { input, update, residual } = model;
+
+  return (
+    <div
+      className="attention-map attention-output residual-view"
+      role="group"
+      aria-label="The residual stream adds the attention output to the original input"
+    >
+      <div
+        className="residual-input input-matrix"
+        data-anchor="head-input"
+        data-lit={part === "input"}
+      >
+        <span>
+          Input <var>X</var>
+        </span>
+        <Dimensions rows={input.length} columns={input[0].length} />
+      </div>
+      <div className="residual-paths">
+        <div className="residual-bypass" data-lit={part === "stream" || part === "input"}>
+          <span>Residual stream</span>
+        </div>
+        <div className="residual-arrow input-matrix" aria-hidden="true" />
+        <div className="attention-box">
+          <div className="attention-title">Attention</div>
+          <HeadFlow model={model} />
+          <div className="residual-output output" data-lit={part === "output"}>
+            <var>
+              Output = <span className="mix">Head</span> W<sub>O</sub>
+            </var>
+            <Dimensions rows={update.length} columns={update[0].length} />
+          </div>
+        </div>
+        <div className="residual-arrow output" aria-hidden="true" />
+      </div>
+      <span className="residual-plus math-operator" data-lit={part === "stream"}>
+        +
+      </span>
+      <div className="residual-arrow" aria-hidden="true" />
+      <div className="residual-result" data-lit={part === "stream"}>
+        <var>
+          <span className="input-matrix">X′</span> = <span className="input-matrix">X</span> +{" "}
+          <span className="output">Output</span>
+        </var>
+        <Dimensions rows={residual.length} columns={residual[0].length} />
+      </div>
+    </div>
+  );
+}
+
+export function AttentionOutput({
+  model,
+  tokens,
+  step,
+  headCell,
+  selectHead,
+  part,
+  setHover,
+}: {
+  model: ReturnType<typeof attentionHead>;
+  tokens: string[];
+  step: "head" | "output" | "attention-summary";
+  headCell: Position;
+  selectHead: (cell: Position) => void;
+  part: string;
+  setHover: (value?: string) => void;
+}) {
+  const [selected, select] = useState<Position>({ i: tokens.length - 1, j: 0 });
+
+  if (step === "attention-summary") return <ResidualConnection model={model} part={part} />;
+
+  return (
+    <div
+      className="attention-map attention-output"
+      role="group"
+      aria-label={step === "head" ? "Attention head" : "Attention output"}
+    >
+      <Input input={model.input} tokens={tokens} />
+      <HeadFlow model={model} stopAtHead={step === "head"} />
+      {step === "head" ? (
+        <HeadProduct
+          model={model}
+          tokens={tokens}
+          part={part}
+          setHover={setHover}
+          selected={headCell}
+          select={selectHead}
+        />
+      ) : (
+        <ProjectionEquation
+          model={model}
+          tokens={tokens}
+          part={part}
+          selected={selected}
+          select={select}
+          setHover={setHover}
+          output
+        />
+      )}
+    </div>
+  );
+}
+
+function ProjectionEquation({
+  output = false,
+  model,
+  tokens,
+  part,
+  selected,
+  select,
+  setHover,
+}: {
+  output?: boolean;
+  model: ReturnType<typeof attentionHead>;
+  tokens: string[];
+  part: string;
+  selected: Position;
+  select: (cell: Position) => void;
+  setHover: (value?: string) => void;
+}) {
+  const [preview, setPreview] = useState<Position>();
+  const { i, j } = preview ?? selected;
+
+  const source = output ? model.mixValues : model.input;
+  const matrix = output ? WO : WV;
+  const result = output ? model.update : model.value;
+  const symbol = output ? "Output" : "V";
+  const sourceLabel = output ? "Head" : "X";
+  const tone = output ? "output" : "value";
+  const sourceTone = output ? "mix" : "input-matrix";
+  const inputDimension = output ? "Head dimension" : "Embedding dimension";
+  const resultDimension = output ? "Embedding dimension" : "Head dimension";
+
+  const weightLabel = (
+    <>
+      W<sub>{output ? "O" : "V"}</sub>
+    </>
+  );
+
+  return (
+    <div className={output ? "output-equation" : "value-equation"}>
+      <div className="matrix-equation">
+        <EquationMatrix
+          tone={tone}
+          label={symbol}
+          columnLabel={resultDimension}
+          values={result}
+          row={i}
+          column={j}
+          highlighted={part === tone}
+          inspect={(cell) => {
+            setPreview(cell);
+            setHover(cell && tone);
+          }}
+          select={select}
+          describe={({ i, j }) =>
+            (output ? "Output for " : "Value for ") + tokens[i] + ", component " + (j + 1)
+          }
+        />
+        <MatrixEquals />
+        <EquationMatrix
+          tone={sourceTone}
+          label={sourceLabel}
+          values={source}
+          row={i}
+          columnLabel={inputDimension}
+          highlighted={output && part === "mix"}
+        />
+        <EquationMatrix
+          tone={tone}
+          label={weightLabel}
+          columnLabel={resultDimension}
+          values={matrix}
+          column={j}
+          rowLabel={inputDimension}
+          highlighted={part === tone + "-weight"}
+        />
+      </div>
+      <div className="intro-equation">
+        <var className={tone}>
+          {symbol}
+          <sub>
+            {tokens[i]}, {j + 1}
+          </sub>
+        </var>
+        <span className="equation-operator math-operator">≈</span>
+        {source[i].map((n, k) => (
+          <span key={k}>
+            {k > 0 && <span className="equation-operator">+</span>}
+            <span className={sourceTone}>{factor(n)}</span>
+            <span className="math-operator">×</span>
+            <span className={tone}>{factor(matrix[k][j])}</span>
+          </span>
+        ))}
+        <span className="equation-operator math-operator">≈</span>
+        <strong className={tone}>{format(result[i][j])}</strong>
+      </div>
+    </div>
+  );
+}
+
 export default function AttentionMap({
   model,
   tokens,
@@ -697,7 +1093,9 @@ export default function AttentionMap({
   const preview = hovered?.step === step ? hovered : undefined;
   const fromText = part === "query" || part === "key" ? part : undefined;
   const focus = preview?.role ?? fromText;
-  const result = step === "attention-weights";
+  const values = step === "values";
+  const [valueCell, setValueCell] = useState<Position>({ i: 3, j: 0 });
+  const result = step === "attention-weights" || values;
   const masked = step === "mask" || step === "softmax";
   const rotated = step === "rope-summary" || step === "scaling" || masked || result;
   const matrices = rotated ? { query: model.rotatedQ, key: model.rotatedK } : model;
@@ -753,6 +1151,7 @@ export default function AttentionMap({
     );
   }
 
+  const resultLabel = values ? "Values" : "Attention weights";
   const label = rotated ? "Rotated queries and keys" : "Queries and keys";
 
   return (
@@ -761,49 +1160,76 @@ export default function AttentionMap({
       data-scores="true"
       data-result={result}
       role="group"
-      aria-label={result ? "Attention weights" : label}
+      aria-label={result ? resultLabel : label}
     >
       <Input
         input={input}
         tokens={tokens}
         selected={focus && rotated ? selected[focus] : undefined}
       />
-      <div className="projection-fork" aria-hidden="true" />
-      {rotated && <ProjectionFormulas preview rotated />}
-      {!result && (
-        <div className="projection-pair" data-single="false">
-          {branch("query")}
-          {branch("key")}
+      <div className="attention-paths" data-values={values}>
+        <div className="weight-path" inert={values}>
+          <div className="projection-fork" aria-hidden="true" />
+          {rotated && <ProjectionFormulas preview={!values} rotated />}
+          {!result && (
+            <div className="projection-pair" data-single="false">
+              {branch("query")}
+              {branch("key")}
+            </div>
+          )}
+          <div className="projection-fork score-join" aria-hidden="true" />
+          {result && (
+            <>
+              <ScoreFormula step="scaling" />
+              <div className="softmax-line">
+                <WeightsFormula />
+              </div>
+            </>
+          )}
         </div>
-      )}
-      <div className="projection-fork score-join" aria-hidden="true" />
-      {result && (
-        <>
-          <ScoreFormula step="scaling" />
-          <div className="softmax-line">
-            Weights <span className="math-operator">=</span> softmax(mask_scores)
+        {values && (
+          <div className="value-path">
+            <div className="projection-fork" aria-hidden="true" />
+            <div className="projection-formula value">
+              <ProjectionFormula role="value" />
+            </div>
+            <div className="value-link" aria-hidden="true" />
           </div>
-        </>
-      )}
-      <div className="score-reveal" inert={singlePair}>
-        <div>
-          <ScoreMatrix
-            step={step}
-            scores={result ? model.weights : scores}
-            tokens={tokens}
-            selected={selected}
-            preview={(rows) => setScorePreview(rows && { rows, step })}
-            select={choose}
-          />
-        </div>
+        )}
       </div>
-      {result && (
-        <WeightCalculation
-          scores={model.mask[selected.query]}
-          column={selected.key}
-          weight={model.weights[selected.query][selected.key]}
-        />
-      )}
+      <div className="attention-details">
+        <div className="score-details" inert={values}>
+          <div className="score-reveal" inert={singlePair}>
+            <div>
+              <ScoreMatrix
+                step={result ? "attention-weights" : step}
+                scores={result ? model.weights : scores}
+                tokens={tokens}
+                selected={selected}
+                preview={(rows) => setScorePreview(rows && { rows, step })}
+                select={choose}
+              />
+            </div>
+          </div>
+          {result && (
+            <WeightCalculation
+              scores={model.mask[selected.query]}
+              column={selected.key}
+              weight={model.weights[selected.query][selected.key]}
+            />
+          )}
+        </div>
+        {values && (
+          <ProjectionEquation
+            model={model}
+            tokens={tokens}
+            part={part}
+            selected={valueCell}
+            select={setValueCell}
+            setHover={setHover}
+          />
+        )}
+      </div>
       {showDotProduct && (
         <div className="intro-equation">
           <var className="query">

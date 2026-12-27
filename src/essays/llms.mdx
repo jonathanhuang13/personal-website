@@ -349,9 +349,9 @@ Eiffel Tower is in France. A later layer can use that information to determine
 that we're looking for the capital of France.
 
 </section>
+<details class="attention-section">
+<summary><h3 id="attention">Attention</h3></summary>
 <section data-layer="attention">
-
-### Attention
 
 Attention is the first major component of a transformer layer. Its main purpose
 is to get information about `France` into the representation of `is`.
@@ -587,6 +587,85 @@ def softmax(scores):
 ```
 
 </section>
+<section data-layer="values">
+
+#### Values
+
+We've now calculated attention weights that tell us _how_ much each token should
+pay attention to other tokens given their position, but we don't know _what_ of
+each token to take. In our example, `is` should take
+{<span data-weight="">64.64%</span>} from `France`. But
+{<span data-weight="">64.64%</span>} of what? We could simply take
+{<span data-weight="">64.64%</span>} of the entire representation of `France`.
+However, there might be a lot of information encoded in that representation that
+isn't useful for our current prediction.
+
+We can transform the representation of each token into the information we'd like
+it to share with other tokens by introducing another learned matrix,
+{<button data-part="value-weight"><var>W<sub>V</sub></var></button>}, that
+determines what information each token makes available.
+
+<var className="value">
+  V = <span className="input-matrix">X</span>W<sub>V</sub>
+</var>
+
+The resulting vectors are called {<button data-part="value">values</button>}.
+
+</section>
+<section id="attention-head" data-layer="head">
+
+We multiply the {<button data-part="weights">attention weights</button>} by the
+{<button data-part="value">values</button>} to get
+{<button data-part="mix"><var>Head</var></button>}. Each row now represents the
+information one token gathers from itself and the tokens before it. It may look
+like the columns in each row correspond to a previous token, but the columns in
+this case are just whatever dimensions we chose for the head representation. In
+our example, it's 4, but it could be any number depending on the model's design.
+
+</section>
+<section data-layer="output">
+
+#### Putting it all together
+
+We now have everything we need to compute the final output. All we need to do
+now is convert our 5 x 4 head representation into a 5 x 3 output representation
+since our initial input was 5 x 3. To do so, we introduce one last learned
+matrix, {<button data-part="output-weight"><var>W<sub>O</sub></var></button>},
+and multiply the head representation by this matrix to get the final output:
+
+<var className="output">
+  Output = <span className="input-matrix">Head</span>W<sub>O</sub>
+</var>
+
+The full pseudocode for computing attention is shown below:
+
+```py
+def attention(x):           # (5, 3)
+    Q = rope(x @ W_Q)       # (5, 4)
+    K = rope(x @ W_K)       # (5, 4)
+    V = x @ W_V             # (5, 4)
+
+    scores = Q @ K.T        # (5, 5)
+    scores /= np.sqrt(Q.shape[-1])
+    masked_scores = causal_mask(scores)
+    weights = softmax(masked_scores)
+
+    head = weights @ V      # (5, 4)
+    output = head @ W_O     # (5, 3)
+    return output
+```
+
+</section>
+<section id="attention-summary" data-layer="attention-summary">
+
+Since our input and output representations have the same dimensions, we can now
+add our {<button data-part="output">attention output</button>} to the
+{<button data-part="input">original input representation</button>}. This is the
+{<button data-part="stream">residual connection</button>} that allows the model
+to combine new information with the existing token representations.
+
+</section>
+</details>
 </div>
 </div>
 </div>

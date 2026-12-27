@@ -1,7 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Rotary, { WordOrder, type Word } from "./Rotary";
 import { Exponential } from "./Softmax";
-import AttentionMap, { AverageMatrix, PositionQuestion, WeightEquations } from "./AttentionMap";
+import AttentionMap, {
+  AttentionOutput,
+  AverageMatrix,
+  PositionQuestion,
+  WeightEquations,
+} from "./AttentionMap";
 import Dimensions from "./Dimensions";
 import { weights, vocabulary } from "./Transformer";
 import { add, attentionHead, mix, rotationRates } from "./layerMath";
@@ -37,11 +42,15 @@ function useStory() {
     const story = stage?.querySelector<HTMLElement>(".story");
     const prose = story?.querySelector<HTMLElement>(".layer-prose");
     const wrapper = story?.querySelector<HTMLElement>(".projection-hold");
+    const attention = prose?.querySelector<HTMLDetailsElement>(".attention-section");
     const projection = prose?.querySelector<HTMLElement>("#query-key-weights");
     const rotation = prose?.querySelector<HTMLElement>("#rope-rotation");
-    if (!figure || !stage || !story || !prose || !rotation || !wrapper || !projection) return;
+    if (!figure || !stage || !story || !prose || !rotation || !wrapper || !projection || !attention)
+      return;
 
     const sections = Array.from(story.querySelectorAll<HTMLElement>("[data-layer]"));
+    const opening = attention.querySelector<HTMLElement>('[data-layer="attention"]');
+    const intro = sections.filter((section) => !attention.contains(section));
     const mobile = matchMedia("(max-width:759px)");
     let last = "";
     let projectionPin = 0;
@@ -49,7 +58,7 @@ function useStory() {
     let hold = 0;
 
     function update() {
-      if (!stage || !figure || !story || !wrapper) return;
+      if (!stage || !figure || !story || !wrapper || !attention) return;
 
       const top = mobile.matches ? figure.offsetHeight : 0;
       const line = top + (innerHeight - top) * 0.44;
@@ -58,7 +67,7 @@ function useStory() {
       stage.toggleAttribute("data-entered", entering);
       let active = sections[0];
 
-      for (const s of sections) {
+      for (const s of attention.open ? sections : intro) {
         if (s.getBoundingClientRect().top <= line + 1) active = s;
       }
       const step = active.dataset.layer ?? "input";
@@ -150,6 +159,15 @@ function useStory() {
         return Math.max(top, center - section.offsetHeight / 2) - offset;
       };
 
+      if (!attention.open) {
+        wrapper.style.removeProperty("--pin");
+        prose.style.removeProperty("--pin");
+        story.style.removeProperty("--hold");
+        update();
+
+        return;
+      }
+
       projectionPin = pinFor(projection);
       pin = pinFor(rotation);
       wrapper.style.setProperty("--pin", projectionPin + "px");
@@ -174,19 +192,37 @@ function useStory() {
     story.addEventListener("focusout", out);
     stage.addEventListener("click", selectCalculation);
     story.addEventListener("click", select);
-    measure();
 
-    // The initial fragment jump happens before each hold adds scroll distance.
-    const summary = story.querySelector<HTMLElement>(
-      "[data-layer]:target, [data-layer] > h4:target",
-    );
+    const onToggle = () => {
+      measure();
+      if (attention.open && attention.getBoundingClientRect().top >= 0) {
+        opening?.scrollIntoView({ block: "start" });
+        update();
+      }
+    };
 
-    if (summary) {
-      summary.scrollIntoView({ block: "start" });
-      update();
-    }
+    attention.addEventListener("toggle", onToggle);
+
+    // Opening the section adds scroll distance at the projection and rotation steps.
+    const revealTarget = () => {
+      const target = attention.querySelector<HTMLElement>(":target");
+      if (target) attention.open = true;
+
+      measure();
+      if (target) {
+        const section = target.id === "attention" ? opening : target;
+
+        section?.scrollIntoView({ block: "start" });
+        update();
+      }
+    };
+
+    window.addEventListener("hashchange", revealTarget);
+    revealTarget();
 
     return () => {
+      window.removeEventListener("hashchange", revealTarget);
+      attention.removeEventListener("toggle", onToggle);
       observer.disconnect();
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", measure);
@@ -383,6 +419,7 @@ export default function Layers() {
   const { ref, step, second, pair, part, setHover, country, setChoice, tokens, row, setRow } =
     useStory();
 
+  const [headCell, setHeadCell] = useState({ i: tokens.length - 1, j: 0 });
   const [word, setWord] = useState<Word>("dog");
 
   const model = useMemo(
@@ -408,8 +445,9 @@ export default function Layers() {
     };
 
     for (const [attr, value] of Object.entries(values)) {
-      const el = stage.querySelector("[" + attr + "]");
-      if (el) el.textContent = value;
+      stage.querySelectorAll("[" + attr + "]").forEach((el) => {
+        el.textContent = value;
+      });
     }
   }, [model, ref]);
   const showWeights = step === "equal-weights" || step === "zero-weights" || step === "weighted";
@@ -527,6 +565,17 @@ export default function Layers() {
             part={part}
           />
         )}
+        {(step === "head" || step === "output" || step === "attention-summary") && (
+          <AttentionOutput
+            model={model}
+            tokens={tokens}
+            step={step}
+            headCell={headCell}
+            selectHead={setHeadCell}
+            part={part}
+            setHover={setHover}
+          />
+        )}
         {[
           "queries",
           "query-scores",
@@ -535,6 +584,7 @@ export default function Layers() {
           "mask",
           "softmax",
           "attention-weights",
+          "values",
         ].includes(step) && (
           <AttentionMap
             model={model}
