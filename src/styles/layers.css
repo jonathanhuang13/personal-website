@@ -37,8 +37,7 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   margin-top: 0.5em;
 }
 .layer-stage .story button,
-.layer-figure select,
-.reset-mix {
+.layer-figure select {
   font: inherit;
   color: var(--tone);
   cursor: pointer;
@@ -58,10 +57,6 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   padding: 0 0.22em;
   border-radius: 3px;
   text-decoration: none;
-}
-.layer-stage .story [data-layer="weighted"] button {
-  color: inherit;
-  font-weight: inherit;
 }
 .layer-stage .story :is([data-part="stream"], [data-part="query"], [data-part="key"]) {
   font-weight: 600;
@@ -93,18 +88,13 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   --tone: var(--purple);
   color: var(--tone);
 }
-.layer-stage[data-focus="query"] [data-row="query"],
-.layer-stage[data-focus="key"] [data-row="key"],
-.layer-stage[data-focus="query"] [data-part="query"],
-.layer-stage[data-focus="key"] [data-part="key"] {
-  outline: 1px solid currentColor;
-  border-radius: 4px;
-}
-.layer-stage .story::after {
+.layer-stage .story::after,
+.projection-hold::after {
   content: "";
   display: block;
   height: var(--hold, 0px);
 }
+.projection-hold,
 .layer-prose {
   display: flow-root;
   position: sticky;
@@ -166,6 +156,29 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   position: relative;
   padding: 0.26em 0.55em;
 }
+.matrix-slot .bracket[data-highlighted],
+.projection-branch .projection-result,
+.order-product .bracket {
+  --highlight: transparent;
+  background-color: var(--highlight);
+  box-shadow: 0 0 0 0.4em var(--highlight);
+  border-radius: 0.25em;
+}
+.matrix-slot .bracket[data-highlighted="true"],
+.projection-branch[data-highlighted="true"] .projection-result,
+.layer-stage[data-focus="query"] .order-product .query .bracket,
+.layer-stage[data-focus="key"] .order-product .key .bracket {
+  --highlight: color-mix(in srgb, var(--tone) 15%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .matrix-slot .bracket[data-highlighted],
+  .projection-branch .projection-result,
+  .order-product .bracket {
+    transition:
+      background-color 180ms,
+      box-shadow 180ms;
+  }
+}
 .bracket::before,
 .bracket::after {
   content: "";
@@ -223,34 +236,6 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   margin-right: 1.1em;
   color: var(--blue);
 }
-.weight-row {
-  justify-content: space-between;
-  gap: 0.5em;
-}
-.amount input {
-  width: 6.5em;
-  appearance: none;
-  height: 1.7em;
-  cursor: ew-resize;
-  background: linear-gradient(currentColor, currentColor) left center no-repeat;
-  background-clip: content-box;
-  padding: 0.68em 0;
-  color: inherit;
-}
-.amount input::-webkit-slider-thumb {
-  appearance: none;
-  width: 0.86em;
-  height: 0.86em;
-  background: currentColor;
-  border-radius: 50%;
-}
-[data-focus="amount"] .input-rows .num-array,
-[data-focus="info"] .amount {
-  opacity: 0.32;
-}
-.layer-figure .reset-mix {
-  font-size: 0.84em;
-}
 @media (max-width: 759px) {
   .layer-stage {
     --panel: clamp(290px, 46svh, 400px);
@@ -276,9 +261,6 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   }
 }
 @container (max-width:410px) {
-  .amount input {
-    width: 5em;
-  }
   .array-line > * {
     width: 5.8ch;
     padding-right: 0.25ch;
@@ -290,25 +272,12 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   .amount {
     animation: country-in 260ms ease-out both;
   }
-  .amount,
-  .num-array {
-    transition: opacity 200ms ease-out;
-  }
 }
 @media (min-width: 760px) {
   .layer-figure {
     margin-top: calc(6svh - var(--panel) / 2);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .amount input {
-    transition: background-size 240ms ease;
-  }
-  .amount input:active {
-    transition: none;
-  }
-}
-
 .embedding-caption {
   max-width: min(36ch, 94cqw);
   color: var(--color-muted);
@@ -515,8 +484,6 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   bottom: calc(100% + 0.3em);
   width: calc(100% + 0.5em);
   white-space: normal;
-  font-size: 11px;
-  padding: 0.35em 0.2em;
 }
 .stream-branch {
   position: relative;
@@ -671,8 +638,6 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
     width: max-content;
     max-width: calc(100% + 8px);
     bottom: 100%;
-    line-height: 1.18;
-    padding-block: 0.25em;
   }
   .updates {
     top: 27%;
@@ -711,4 +676,22 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   .matrix-grid span {
     transition: opacity 170ms ease;
   }
+}
+
+:is([data-layer="query-scores"], [data-layer="rope-summary"], [data-layer="scaling"])
+  .equation
+  mi:has(+ msup) {
+  color: var(--indigo);
+}
+:is([data-layer="query-scores"], [data-layer="rope-summary"], [data-layer="scaling"])
+  .equation
+  msup {
+  color: var(--purple);
+}
+.layer-prose .dimension-tip {
+  white-space: nowrap;
+}
+.layer-prose .dimension-tip [role="tooltip"] {
+  width: min(23ch, 62vw);
+  white-space: normal;
 }

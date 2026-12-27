@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Rotary, { WordOrder, type Word } from "./Rotary";
-import AttentionMap from "./AttentionMap";
+import { Exponential } from "./Softmax";
+import AttentionMap, { AverageMatrix, PositionQuestion, WeightEquations } from "./AttentionMap";
 import Dimensions from "./Dimensions";
 import { weights, vocabulary } from "./Transformer";
-import { add, mix, redistribute, rotationRates } from "./layerMath";
+import { add, attentionHead, mix, rotationRates } from "./layerMath";
 import "../styles/layers.css";
 
-const equal = [20, 20, 20, 20, 20];
-const example = [5, 20, 5, 60, 10];
+function averageWeights(tokens: string[], row: number) {
+  return tokens.map((_, column) => (column <= row ? 1 / (row + 1) : 0));
+}
+
+const weightedExample = [0.05, 0.2, 0.05, 0.6, 0.1];
 
 function format(n: number, places = 2) {
   const rounded = n.toFixed(places);
@@ -32,17 +36,20 @@ function useStory() {
     const stage = figure?.closest<HTMLElement>(".layer-stage");
     const story = stage?.querySelector<HTMLElement>(".story");
     const prose = story?.querySelector<HTMLElement>(".layer-prose");
+    const wrapper = story?.querySelector<HTMLElement>(".projection-hold");
+    const projection = prose?.querySelector<HTMLElement>("#query-key-weights");
     const rotation = prose?.querySelector<HTMLElement>("#rope-rotation");
-    if (!figure || !stage || !story || !prose || !rotation) return;
+    if (!figure || !stage || !story || !prose || !rotation || !wrapper || !projection) return;
 
     const sections = Array.from(story.querySelectorAll<HTMLElement>("[data-layer]"));
     const mobile = matchMedia("(max-width:759px)");
     let last = "";
+    let projectionPin = 0;
     let pin = 0;
     let hold = 0;
 
     function update() {
-      if (!stage || !figure || !story) return;
+      if (!stage || !figure || !story || !wrapper) return;
 
       const top = mobile.matches ? figure.offsetHeight : 0;
       const line = top + (innerHeight - top) * 0.44;
@@ -57,8 +64,12 @@ function useStory() {
       const step = active.dataset.layer ?? "input";
       const rect = active.getBoundingClientRect();
       let second = step === "input" && line > rect.top + rect.height * 0.5;
+      if (step === "projections") {
+        second = projectionPin - story.getBoundingClientRect().top >= hold / 2;
+      }
+
       if (step === "rope-rotate") {
-        second = pin - story.getBoundingClientRect().top >= hold / 2;
+        second = pin - wrapper.getBoundingClientRect().top >= hold / 2;
       }
 
       if (last === step + second) return;
@@ -73,7 +84,7 @@ function useStory() {
     }
 
     const target = (e: Event) =>
-      (e.target as HTMLElement).closest<HTMLElement>("[data-part],[data-country],[data-row]");
+      (e.target as HTMLElement).closest<HTMLElement>("[data-part],[data-country]");
 
     const over = (e: Event) => {
       const el = target(e);
@@ -82,7 +93,7 @@ function useStory() {
       const d = el.dataset;
       if (d.country) setPreview(Number(d.country));
 
-      if (d.part || d.row) setPart(d.part ?? d.row ?? "");
+      if (d.part) setPart(d.part);
     };
 
     const out = (e: Event) => {
@@ -92,13 +103,23 @@ function useStory() {
       setPart("");
     };
 
-    const selectPair = (e: Event) => {
+    const selectCalculation = (e: Event) => {
+      const toggle = (e.target as HTMLElement).closest<HTMLElement>("[data-projection]");
+      if (toggle) {
+        const distance = projectionPin - story.getBoundingClientRect().top;
+        const progress = toggle.dataset.projection === "key" ? 0.75 : 0.25;
+
+        window.scrollBy(0, hold * progress - distance);
+
+        return;
+      }
+
       const button = (e.target as HTMLElement).closest<HTMLElement>("[data-pair]");
       if (!button) return;
 
       setPair(Number(button.dataset.pair));
       // A direct selection should show the rotated values even before the scroll threshold.
-      const distance = pin - story.getBoundingClientRect().top;
+      const distance = pin - wrapper.getBoundingClientRect().top;
       if (distance < hold / 2) window.scrollBy(0, hold * 0.65 - distance);
     };
 
@@ -116,21 +137,22 @@ function useStory() {
       if (d.country) setChoice(Number(d.country));
 
       if (d.part) setPart(d.part);
-
-      if (d.row) {
-        const role = d.row as Role;
-
-        setRow((old) => ({ ...old, [role]: (old[role] + 1) % 5 }));
-      }
     };
 
     // Hold the entire column so the adjacent paragraphs stay in place too.
     const measure = () => {
       const top = mobile.matches ? figure.offsetHeight : 0;
       const center = top + (innerHeight - top) * 0.48;
-      const offset = rotation.getBoundingClientRect().top - prose.getBoundingClientRect().top;
 
-      pin = Math.max(top, center - rotation.offsetHeight / 2) - offset;
+      const pinFor = (section: HTMLElement) => {
+        const offset = section.getBoundingClientRect().top - prose.getBoundingClientRect().top;
+
+        return Math.max(top, center - section.offsetHeight / 2) - offset;
+      };
+
+      projectionPin = pinFor(projection);
+      pin = pinFor(rotation);
+      wrapper.style.setProperty("--pin", projectionPin + "px");
       hold = Math.min(360, innerHeight * 0.42);
       prose.style.setProperty("--pin", pin + "px");
       story.style.setProperty("--hold", hold + "px");
@@ -139,6 +161,7 @@ function useStory() {
 
     const observer = new ResizeObserver(measure);
 
+    observer.observe(projection);
     observer.observe(rotation);
 
     observer.observe(document.body);
@@ -149,12 +172,15 @@ function useStory() {
     story.addEventListener("pointerout", out);
     story.addEventListener("focusin", over);
     story.addEventListener("focusout", out);
-    stage.addEventListener("click", selectPair);
+    stage.addEventListener("click", selectCalculation);
     story.addEventListener("click", select);
     measure();
 
-    // The initial fragment jump happens before the rotation hold adds scroll distance.
-    const summary = story.querySelector<HTMLElement>("#rope-summary:target");
+    // The initial fragment jump happens before each hold adds scroll distance.
+    const summary = story.querySelector<HTMLElement>(
+      "[data-layer]:target, [data-layer] > h4:target",
+    );
+
     if (summary) {
       summary.scrollIntoView({ block: "start" });
       update();
@@ -168,14 +194,14 @@ function useStory() {
       story.removeEventListener("pointerout", out);
       story.removeEventListener("focusin", over);
       story.removeEventListener("focusout", out);
-      stage.removeEventListener("click", selectPair);
+      stage.removeEventListener("click", selectCalculation);
       story.removeEventListener("click", select);
     };
   }, []);
   const { step, second } = scene;
 
-  const germany = step === "change" || (step === "input" && second);
-  const country = preview ?? choice ?? (germany ? 4 : 3);
+  const defaultCountry = second ? 4 : 3;
+  const country = step === "input" ? (preview ?? choice ?? defaultCountry) : 3;
   const tokens = useMemo(() => [0, 1, 2, country, 5].map((id) => vocabulary[id]), [country]);
   const focus = hover ?? part;
 
@@ -184,8 +210,9 @@ function useStory() {
     if (!stage) return;
 
     stage.dataset.focus = focus;
-    const place = stage.querySelector("[data-place]");
-    if (place) place.textContent = tokens[3];
+    stage.querySelectorAll("[data-place]").forEach((el) => {
+      el.textContent = tokens[3];
+    });
 
     stage.querySelectorAll<HTMLElement>(".story [data-pair]").forEach((el) => {
       el.setAttribute("aria-pressed", String(Number(el.dataset.pair) === pair));
@@ -194,7 +221,6 @@ function useStory() {
       const role = el.dataset.row as Role;
 
       el.textContent = tokens[row[role]];
-      el.title = "Change " + role + " token";
     });
     stage
       .querySelectorAll("[data-country]")
@@ -258,12 +284,12 @@ function Matrix({
   );
 }
 
-function Sum({ before, update, label }: { before: number[]; update: number[]; label: string }) {
+function Sum({ before, update }: { before: number[]; update: number[] }) {
   return (
     <div className="vector-sum">
       {[before, update, add(before, update)].map((values, i) => (
         <div key={i}>
-          <span>{["is", "+ " + label, "is′"][i]}</span>
+          <span>{["is", "+ Mean", "is′"][i]}</span>
           <div className="bracket array-line">
             {values.map((n, j) => (
               <span key={j}>
@@ -358,18 +384,41 @@ export default function Layers() {
     useStory();
 
   const [word, setWord] = useState<Word>("dog");
-  const [percent, setPercent] = useState(example);
-  const dragStart = useRef<number[] | null>(null);
-  const x = [0, 1, 2, country, 5].map((id) => weights[id]);
-  const weighted = step === "weighted";
-  const factors = weighted ? percent : equal;
 
-  const update = mix(
-    x,
-    factors.map((n) => n / 100),
+  const model = useMemo(
+    () => attentionHead([0, 1, 2, country, 5].map((id) => weights[id])),
+    [country],
   );
 
-  const averaging = ["mean", "change", "weighted"].includes(step);
+  const x = model.input;
+
+  useEffect(() => {
+    const stage = ref.current?.closest(".layer-stage");
+    if (!stage) return;
+
+    const scores = model.mask[4];
+    const numbers = scores.map(Math.exp);
+    const total = numbers.reduce((sum, n) => sum + n, 0);
+
+    const values = {
+      "data-scores-row": "[" + scores.map((n) => format(n).replace(/\.00$/, "")).join(", ") + "]",
+      "data-numerator": format(numbers[3]),
+      "data-denominator": format(total),
+      "data-weight": format(model.weights[4][3] * 100) + "%",
+    };
+
+    for (const [attr, value] of Object.entries(values)) {
+      const el = stage.querySelector("[" + attr + "]");
+      if (el) el.textContent = value;
+    }
+  }, [model, ref]);
+  const showWeights = step === "equal-weights" || step === "zero-weights" || step === "weighted";
+  const averages = tokens.map((_, i) => averageWeights(tokens, i));
+  const last = tokens.length - 1;
+
+  if (step === "weighted") averages[last] = weightedExample;
+
+  const averaging = step === "mean";
   const showEmbedding = step === "input" || step === "attention";
 
   // Anchor the input as the surrounding math reflows.
@@ -407,84 +456,88 @@ export default function Layers() {
   return (
     <figure className="layer-figure" ref={ref} data-view={step}>
       <div className="layer-content">
-        {(showEmbedding || averaging) && (
+        {(showEmbedding || averaging || showWeights) && (
           <>
-            <div className="layer-prompt">
-              The capital of{" "}
-              <select
-                aria-label="Country"
-                value={country}
-                onChange={(e) => setChoice(Number(e.target.value))}
-              >
-                {[3, 4].map((id) => (
-                  <option key={id} value={id}>
-                    {vocabulary[id]}
-                  </option>
-                ))}
-              </select>{" "}
-              is
-            </div>
-            <div className="input-rows">
-              {averaging && (
-                <div className="amount">
-                  {tokens.map((token, index) => (
-                    <div className="weight-row" key={index}>
-                      {weighted && (
-                        <input
-                          aria-label={"Weight for " + token}
-                          type="range"
-                          onPointerDown={(e) => {
-                            dragStart.current = percent;
-                            e.currentTarget.setPointerCapture(e.pointerId);
-                          }}
-                          onLostPointerCapture={() => {
-                            dragStart.current = null;
-                          }}
-                          value={factors[index]}
-                          onChange={(e) =>
-                            setPercent(
-                              redistribute(
-                                dragStart.current ?? percent,
-                                index,
-                                Number(e.target.value),
-                              ),
-                            )
-                          }
-                          style={{ backgroundSize: factors[index] + "% 100%" }}
-                        />
-                      )}
-                      {factors[index]}%
-                    </div>
-                  ))}
-                </div>
+            <div className="layer-prompt" data-anchor="prompt">
+              {step === "input" ? (
+                <>
+                  The capital of{" "}
+                  <select
+                    aria-label="Country"
+                    value={country}
+                    onChange={(e) => setChoice(Number(e.target.value))}
+                  >
+                    {[3, 4].map((id) => (
+                      <option key={id} value={id}>
+                        {vocabulary[id]}
+                      </option>
+                    ))}
+                  </select>{" "}
+                  is
+                </>
+              ) : (
+                tokens.join(" ")
               )}
-              <Matrix role="input" rows={x} labels={tokens} selected={4} />
             </div>
-            {showEmbedding && (
+            {showWeights ? (
+              <AverageMatrix
+                tokens={tokens}
+                weights={averages}
+                explainZeros={step === "zero-weights"}
+              />
+            ) : (
+              <div className="input-rows">
+                {averaging && (
+                  <div className="amount">
+                    {averages[last].map((weight, index) => (
+                      <div className="weight-row" key={index}>
+                        {weight * 100}%
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <Matrix role="input" rows={x} labels={tokens} selected={4} />
+              </div>
+            )}
+            {step === "input" && (
               <div className="embedding-caption">
                 The embedding for <code>is</code> stays the same when you change the country.
               </div>
             )}
-            {averaging && (
-              <Sum before={x[4]} update={update} label={weighted ? "Weighted" : "Mean"} />
-            )}
-            {weighted && (
-              <button className="reset-mix" onClick={() => setPercent(example)}>
-                Reset weights
-              </button>
-            )}
+            {averaging && <Sum before={x[last]} update={mix(x, averages[last])} />}
           </>
         )}
         {(step === "parts" || step === "stack") && (
           <Flow expanded={step === "parts"} x={x} tokens={tokens} />
         )}
+        {step === "rope-question" && <PositionQuestion />}
         {step === "rope-order" && <WordOrder selected={word} select={setWord} />}
         {step === "rope-rotate" && (
           <Rotary pair={pair} after={second} input={x} tokens={tokens} row={row} setRow={setRow} />
         )}
-        {["queries", "query", "key", "dot", "rope-summary"].includes(step) && (
+        {step === "exponential" && <Exponential />}
+        {(step === "projections" || step === "projection-scores") && (
+          <WeightEquations
+            model={model}
+            tokens={tokens}
+            choice={second ? "key" : "query"}
+            showScores={step === "projection-scores"}
+            selected={row}
+            choose={setRow}
+            part={part}
+          />
+        )}
+        {[
+          "queries",
+          "query-scores",
+          "rope-summary",
+          "scaling",
+          "mask",
+          "softmax",
+          "attention-weights",
+        ].includes(step) && (
           <AttentionMap
-            input={x}
+            model={model}
             tokens={tokens}
             step={step}
             row={row}
@@ -532,19 +585,5 @@ export function RotationTable() {
         ))}
       </tbody>
     </table>
-  );
-}
-
-export function Country({ id }: { id: 3 | 4 }) {
-  return <button data-country={id}>{vocabulary[id]}</button>;
-}
-
-export function DotText() {
-  return (
-    <p>
-      To see how much <button data-row="query">is</button> should pay attention to{" "}
-      <button data-row="key">France</button>, we’ll take the dot product of the query for{" "}
-      <button data-row="query">is</button> and the key for <button data-row="key">France</button>.
-    </p>
   );
 }

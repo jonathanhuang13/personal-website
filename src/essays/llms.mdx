@@ -6,18 +6,33 @@ description:
   sampling one token at a time.
 ---
 
+import { HeadDimension } from "../components/Dimensions";
+import { RootFour, ScoreFormula } from "../components/AttentionMap";
 import Equation from "../components/Equation.astro";
-import Layers, { Country, DotText, RotationTable } from "../components/Layers";
+
+export const QueryKeyProduct = () => (
+  <var>
+    Q<sub>is</sub>&nbsp;·&nbsp;K<sub>France</sub>
+  </var>
+);
+
+import Layers, { RotationTable } from "../components/Layers";
 import Bigram, { Predictions, EntryCount } from "../components/Bigram.tsx";
 import {
   Comparison,
+  PrefixPicker,
   Representation,
   LookupText,
   Weight,
 } from "../components/Transformer";
 
 Suppose you type `The capital of France is` into a text box and press Enter. How
-would you write a program that responds with <code>Paris</code>?
+would you write a program that responds with <code>Paris</code>? LLMs do this by
+training a series of weights. When run through the model, these weights allow it
+to predict the next word. kj
+
+Before we dig into how LLMs work, though, it's worth understanding a simpler
+model for how you might predict the next word in a sentence.
 
 ## Bigram language model
 
@@ -28,8 +43,7 @@ would you write a program that responds with <code>Paris</code>?
 <div class="story">
 <section data-step="sample">
 
-Before we dig into how LLMs work, it's worth understanding a simpler model for
-how you might predict the next word in a sentence. One way is the **bigram
+One of the simplest ways to predict the next word is through the **bigram
 language model**. It works by constructing a table where every row represents
 the probability of the next word given the current word.
 
@@ -145,7 +159,6 @@ no way to sample the next token.
 </div>
 </div>
 
-<div class="comparison-scroll">
 <div class="transformer">
 
 ## Transformer-based LLMs
@@ -172,10 +185,19 @@ In our bigram language model, we could look up these probabilities in our table.
 <section data-example="compare">
 
 Unlike a bigram language model, where the table is fixed no matter the input, an
-LLM creates a new table for each input sequence. This table takes into account
-the context of what was said before, and each row predicts the next token given
-all the tokens up to and including that row. We simply sample the last row in
-the table to get the next predicted token.
+LLM creates a new table for each input sequence. Each row predicts the next
+token using all the tokens up to and including that row. For example,
+given&#32;<PrefixPicker />, we can sample from
+the&#32;<code><output>capital</output></code> row to predict the next token.
+Similarly, to predict what comes after the entire sentence, we can sample from
+the last row.
+
+</section>
+<section data-example="context">
+
+This allows every row to take into account all the previous tokens. If we change
+`France` to `Germany`, the model can adjust its predictions, and the
+probabilities for the `is` row change accordingly.
 
 </section>
 <section data-example="weights">
@@ -183,9 +205,14 @@ the table to get the next predicted token.
 An LLM generates these probabilities by first encoding what it learns during
 training into a set of numbers called **weights**. It uses these weights in a
 series of matrix multiplications and other operations to compute the
-probabilities given the input sequence. To see how this works, walk through one
-**forward pass** of an LLM, i.e. what happens when we call `predict_next_token`
-once.
+probabilities given the input sequence. To see how this works, we'll walk
+through one **forward pass** of an LLM, i.e. what happens when we call
+`predict_next_token` once.
+
+```py
+def predict_next_token(tokens: list[int]) -> list[float]:
+    ...
+```
 
 </section>
 </div>
@@ -256,11 +283,11 @@ The smallest [GPT-2][config] uses 768 numbers to represent each token.
 </div>
 
 </div>
-</div>
 
 <div class="stage layer-stage">
 <Layers client:load />
 <div class="story">
+<div class="projection-hold">
 <div class="layer-prose">
 
 <section data-layer="input">
@@ -304,28 +331,30 @@ for layer in layers:
 ```
 
 <aside class="vocabulary-note">
-  We’ve omitted normalization for simplicity.
+  A transformer layer also includes normalization at the end but we've omitted
+  it here for simplicity.
 </aside>
 
-Both functions take in a 5 × 3 matrix and return a 5 × 3 matrix. Each time we
+Both functions take in a 5 {<span className="math-operator">×</span>} 3 matrix
+and return a 5 {<span className="math-operator">×</span>} 3 matrix. Each time we
 call one of them, we add its output to what we already have. We call these
 additions **residual connections**. The running values stored in `x` are called
-the <button data-part="stream">residual stream</button>.
+the {<button data-part="stream">residual stream</button>}.
 
-What’s interesting about the residual stream is that every layer can read from
+What's interesting about the residual stream is that every layer can read from
 it and add to it. This means that information computed by one layer can be used
 in subsequent layers. For example, consider “The capital of the country where
 the Eiffel Tower is located is”. An earlier layer might help establish that the
 Eiffel Tower is in France. A later layer can use that information to determine
-that we’re looking for the capital of France.
+that we're looking for the capital of France.
 
 </section>
 <section data-layer="attention">
 
 ### Attention
 
-Let’s go through one iteration of `x = x + layer.attention(x)` for our example.
-How do we get information about `France` into the representation of `is`?
+Attention is the first major component of a transformer layer. Its main purpose
+is to get information about `France` into the representation of `is`.
 
 </section>
 <section data-layer="mean">
@@ -336,59 +365,96 @@ the average of all five rows and add it to the last row.
 <Equation tex={String.raw`x'_4 = x_4 + \frac{x_0+x_1+x_2+x_3+x_4}{5}`} />
 
 </section>
-<section data-layer="change">
+<section id="attention-matrix" data-layer="equal-weights">
 
-If we change <Country id={3} /> to <Country id={4} />, the last row now changes
-too. The problem is that we’re taking 20% of `The` and 20% of `France`. We’d
-probably want to take a lot more from `France` than we do from `The`.
+If we did this for every token, we'd get a 5
+{<span className="math-operator">×</span>} 5 matrix of **attention weights**.
+Each row tells us how much one token takes from each of the tokens across the
+columns. In our made up example, the `is` row takes 20% from each token while
+previous rows only take from the tokens that have appeared so far.
+
+</section>
+<section data-layer="zero-weights">
+
+<aside class="vocabulary-note">
+  You may have noticed that almost half the cells are `0.00`, e.g. they do not
+  pay attention to certain tokens at all. This is because a token can only pay
+  attention to tokens that have appeared so far. We will cover this in more
+  detail when we discuss **causal masking**.
+</aside>
 
 </section>
 <section data-layer="weighted">
 
-We could use a weighted average instead. We just need to figure out two things.
+But why take the same amount from each token? Instead, we might want to take
+more from some tokens and less from others. We could use a **weighted average**
+instead. In the `is` row, we now take 60% from `France` and only 5% from `The`.
 
-1. <button data-part="amount">How much of each row should we take?</button>
-2. <button data-part="info">What information do we want from each row?</button>
+In this case, we've picked these numbers by hand, but our model needs to pick
+these weights automatically. It needs to answer two questions.
+
+1. How much of each row should we take?
+2. What information do we want from each row?
 
 </section>
 <section data-layer="queries">
 
 #### Queries and keys
 
-Attention layers solve this problem by introducing two concepts: a **query** and
-a **key** for each token. Together, they allow `is` to find `France` and take
-its useful information.
+To construct the 5 {<span className="math-operator">×</span>} 5 attention
+matrix, a transformer layer first assigns a **query** and a **key** to each
+token.
+
+The <button data-part="query">query</button> represents what information the
+token is looking for, and the {<button data-part="key">key</button>} represents
+what information the token has. Both are vectors and when you take the dot
+product of a query vector with a key vector (e.g. <QueryKeyProduct />) you get a
+score that indicates how much attention the token `is` should pay to the token
+`France`. Doing this for all pairs of tokens gives us the full attention score
+matrix.
 
 </section>
-<section data-layer="query">
+<section data-layer="query-scores">
 
-- <button data-part="query">Query</button>: What information am I looking for?
+In fact, you can compute all the dot products at once using matrices by
+multiplying the query matrix with the transpose of the key matrix:
 
-<var>
-  {"Q = X W"}
-  <sub>Q</sub>
-</var>
+<Equation tex={String.raw`Scores = QK^{\mathsf{T}}`} />
 
-In our example, <var>W<sub>Q</sub></var> is a 3 × 4 matrix of learned weights.
+In our example, we use a <HeadDimension client:load /> of 4 for both queries and
+keys, but it could be any number. Regardless, we get the same 5
+{<span className="math-operator">×</span>} 5 resulting matrix as before. Each
+cell now holds a score.
 
-</section>
-<section data-layer="key">
-
-- <button data-part="key">Key</button>: What information do I have that others
-  might be looking for?
-
-<var>
-  {"K = X W"}
-  <sub>K</sub>
-</var>
-
-We use a separate 3 × 4 matrix of learned weights, <var>W<sub>K</sub></var>, to
-compute the keys.
+But how did we get the
+{<var className="query">Q</var>}&nbsp;and&nbsp;{<var className="key">K</var>}
+matrices in the first place?
 
 </section>
-<section data-layer="dot">
+<section id="query-key-weights" data-layer="projections">
 
-<DotText />
+We get {<var className="query">Q</var>} and <var className="key">K</var> by
+multiplying the input Matrix <var> X </var> by two different weight matrices,
+{<button data-part="query"><var>W<sub>Q</sub></var></button>} for query weights
+and {<button data-part="key"><var>W<sub>K</sub></var></button>} for key weights
+that the model learns during training.
+
+Because each row of <var> X </var> has 3 numbers (e.g. the embedding dimension
+is 3), each weight matrix needs 3 rows for matrix multiplication to be valid. We
+can then choose the number of columns for each weight matrix. This is the head
+dimension, and in this example, we chose a head dimension of 4.
+
+</section>
+<section id="query-key-scores" data-layer="projection-scores">
+
+Now, we have our query and key matrices, allowing us to compute the attention
+scores by computing
+{<var className="query">Q</var>}{<var className="key">K<sup>T</sup></var>}.
+
+</section>
+<section data-layer="rope-question">
+
+There's actually one more step we want to do before we calculate our scores.
 
 </section>
 <section data-layer="rope-order">
@@ -445,12 +511,83 @@ predetermined by a formula.
 </section>
 <section id="rope-summary" data-layer="rope-summary">
 
-We now have a rotated query and key for each token. When we take the dot product
-of the query for <button data-row="query">is</button> and the key for <button
-data-row="key">France</button>, the score takes into account both the tokens and
-their relative positions.
+#### Calculating attention scores
+
+With the rotated queries and keys, our attention mechanism can now take into
+account the relative positions of tokens in the sequence. We can now put this
+all together and calculate the **attention scores** for each query-key pair,
+using:
+
+<Equation tex={String.raw`Scores = QK^{\mathsf{T}}`} />
 
 </section>
+<section id="scaling" data-layer="scaling">
+
+One note on normalization: As we add more dimensions, dot products tend to vary
+more. Large differences between scores can cause one token to get almost all the
+attention. To keep the scores on a similar scale across different attention
+heads, we divide each dot product by the square root of the head dimension. In
+our example, that's <RootFour /> = 2.
+
+<ScoreFormula step="scaling" />
+
+An attention score represents how well the information a token is looking for
+matches what another token advertises through its key. The higher the score
+relative to the others in the same row, the more attention it will receive.
+
+</section>
+<section data-layer="mask">
+
+#### Causal masking
+
+There's one problem with our score matrix. When we're calculating the
+representation of `capital`, we shouldn't know that
+
+<code data-place="">France</code> comes later in the sentence. After all, we
+might be using that representation to predict what comes next.
+
+To prevent this, we set the scores of all future tokens to negative infinity
+(−∞). Each token can still attend to itself and all the tokens before it.
+
+</section>
+<section data-layer="softmax">
+
+#### Softmax
+
+How do we turn these into percentages? We could divide each score by the sum of
+all the scores. That works for this particular row, but a dot product can also
+be negative. We could end up with negative percentages or even divide by zero.
+
+</section>
+<section id="exponential" data-layer="exponential">
+
+One way around this is to raise <var>e</var> to the power of each score first.
+This gives us a positive number for every finite score. We then divide each
+number by the sum of those numbers in the same row.
+
+<Equation
+  tex={String.raw`\operatorname{softmax}(s)_i = \frac{e^{s_i}}{\sum_j e^{s_j}}`}
+/>
+
+This function is called **softmax**. A masked score of −∞ becomes zero when we
+exponentiate it, so future tokens receive no attention.
+
+</section>
+<section id="attention-weights" data-layer="attention-weights">
+
+We apply softmax to each row to get our **attention weights**. We'll use softmax
+again when we calculate the probability of the next token.
+
+```py
+def softmax(scores):
+    # Subtract the row maximum to prevent overflow.
+    scores = scores - scores.max(axis=-1, keepdims=True)
+    numbers = np.exp(scores)
+    return numbers / numbers.sum(axis=-1, keepdims=True)
+```
+
+</section>
+</div>
 </div>
 </div>
 </div>

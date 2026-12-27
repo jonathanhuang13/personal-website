@@ -73,7 +73,7 @@ export function WordOrder({ selected, select }: { selected: Word; select: (word:
                 </var>
                 <span className="bracket">{key.join(" ")}</span>
               </div>
-              <span>=</span>
+              <span className="math-operator">=</span>
               <div>
                 <span>Score</span>
                 <output>{dot(becauseQuery, key)}</output>
@@ -262,11 +262,11 @@ function PairSum({ q, k, pair }: { q: number[]; k: number[]; pair: number }) {
   return (
     <div className="rope-product">
       <var className="query">Q</var> · <var className="key">K</var> ={" "}
-      <button data-pair="0" aria-pressed={pair === 0} title="Show pair 1">
+      <button data-pair="0" aria-pressed={pair === 0} aria-description="Show pair 1">
         {numeric(first)}
       </button>{" "}
       +{" "}
-      <button data-pair="1" aria-pressed={pair === 1} title="Show pair 2">
+      <button data-pair="1" aria-pressed={pair === 1} aria-description="Show pair 2">
         {term.startsWith("−") ? `(${term})` : term}
       </button>{" "}
       = <output>{numeric(first + second)}</output>

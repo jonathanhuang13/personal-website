@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { renderToString } from "katex";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Dimensions from "./Dimensions";
 import { attentionHead, dot, WQ, WK } from "./layerMath";
 import "../styles/attention.css";
@@ -10,7 +11,116 @@ const weights = { query: WQ, key: WK };
 const symbols = { query: "Q", key: "K" };
 
 function format(n: number) {
+  if (n === -Infinity) return "−∞";
+
   return (Math.abs(n) < 0.005 ? 0 : n).toFixed(2).replace("-", "−");
+}
+
+function MatrixPreview({
+  values,
+  tokens,
+  selected,
+  children,
+}: {
+  values: number[][];
+  tokens?: string[];
+  selected?: number;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div
+      className="input-preview"
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setOpen(false);
+      }}
+    >
+      <button
+        aria-describedby={id}
+        aria-expanded={open}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") setOpen(true);
+        }}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) setOpen(true);
+        }}
+        onBlur={() => setOpen(false)}
+        onClick={(e) => {
+          e.currentTarget.focus({ preventScroll: true });
+          setOpen(
+            !open ||
+              e.detail === 0 ||
+              (e.currentTarget.matches(":hover") && matchMedia("(hover: hover)").matches),
+          );
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
+      >
+        {children}
+      </button>
+      <div id={id} role="tooltip" hidden={!open}>
+        <div className="input-values">
+          {tokens && (
+            <div>
+              {tokens.map((token, i) => (
+                <div key={i} data-lit={i === selected}>
+                  {token}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="bracket">
+            {values.map((r, i) => (
+              <div key={i} data-lit={i === selected}>
+                {r.map((n, j) => (
+                  <span key={j}>{format(n)}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProjectionFormulas({
+  active,
+  preview = false,
+  rotated = false,
+}: {
+  active?: Role;
+  preview?: boolean;
+  rotated?: boolean;
+}) {
+  return (
+    <div className="projection-formulas" data-anchor="projection-formulas">
+      {(["query", "key"] as const).map((role) => {
+        const weight = (
+          <var>
+            W<sub>{symbols[role]}</sub>
+          </var>
+        );
+
+        return (
+          <div
+            className={"projection-formula " + role}
+            key={role}
+            data-dim={!!active && role !== active}
+          >
+            <var>{symbols[role]}</var> <span className="math-operator">=</span>{" "}
+            {rotated && <span className="rope-function">RoPE(</span>}
+            <var className="input-symbol">X</var>
+            {preview ? <MatrixPreview values={weights[role]}>{weight}</MatrixPreview> : weight}
+            {rotated && <span className="rope-function">)</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function Input({
@@ -22,143 +132,225 @@ function Input({
   tokens: string[];
   selected?: number;
 }) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
   const peak = Math.max(...input.flat().map(Math.abs));
 
   return (
     <div className="projection-input">
-      <div
-        className="input-preview"
-        onPointerLeave={(e) => {
-          if (e.pointerType === "mouse") setOpen(false);
-        }}
-      >
-        <button
-          aria-describedby={id}
-          aria-expanded={open}
-          onPointerEnter={(e) => {
-            if (e.pointerType === "mouse") setOpen(true);
-          }}
-          onFocus={(e) => {
-            if (e.currentTarget.matches(":focus-visible")) setOpen(true);
-          }}
-          onBlur={() => setOpen(false)}
-          onClick={(e) => {
-            e.currentTarget.focus();
-            setOpen(!open || e.detail === 0);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setOpen(false);
-          }}
-        >
-          <span>
-            Input <var>X</var>
-          </span>
-          <span className="input-squares" aria-hidden="true">
-            {input.map((r, i) => (
-              <span key={i} data-lit={i === selected}>
-                {r.map((n, j) => (
-                  <i key={j} style={{ opacity: 0.25 + (0.75 * Math.abs(n)) / (peak || 1) }} />
-                ))}
-              </span>
-            ))}
-          </span>
-        </button>
-        <div id={id} role="tooltip" hidden={!open}>
-          <div className="input-values">
-            <div>
-              {tokens.map((token, i) => (
-                <div key={i} data-lit={i === selected}>
-                  {token}
-                </div>
+      <MatrixPreview values={input} tokens={tokens} selected={selected}>
+        <span>
+          Input <var>X</var>
+        </span>
+        <span className="input-squares" aria-hidden="true">
+          {input.map((r, i) => (
+            <span key={i} data-lit={i === selected}>
+              {r.map((n, j) => (
+                <i key={j} style={{ opacity: 0.25 + (0.75 * Math.abs(n)) / (peak || 1) }} />
               ))}
-            </div>
-            <div className="bracket">
-              {input.map((r, i) => (
-                <div key={i} data-lit={i === selected}>
-                  {r.map((n, j) => (
-                    <span key={j}>{format(n)}</span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+            </span>
+          ))}
+        </span>
+      </MatrixPreview>
       <Dimensions rows={input.length} columns={input[0].length} />
     </div>
   );
 }
 
-function DotProduct({
-  q,
-  k,
-  names,
-  rotated,
+export function AverageMatrix({
+  tokens,
+  weights,
+  explainZeros,
 }: {
-  rotated: boolean;
-  q: number[];
-  k: number[];
-  names: Record<Role, string>;
+  tokens: string[];
+  weights: number[][];
+  explainZeros: boolean;
 }) {
-  const term = (n: number) =>
-    rotated ? format(n) : String(Number(n.toFixed(6))).replace("-", "−");
+  const [cell, setCell] = useState<Rows>();
+  const { query, key } = cell ?? { query: 4, key: 3 };
+
+  const weight = weights[query][key];
+
+  let caption = (
+    <>
+      <code>{tokens[query]}</code> takes <strong>{weight === 1 / 3 ? "33⅓" : weight * 100}%</strong>{" "}
+      from <code>{tokens[key]}</code>.
+    </>
+  );
+
+  if (explainZeros && !cell) {
+    caption = (
+      <>
+        Each <code>0.00</code> marks a future token.
+      </>
+    );
+  } else if (explainZeros && weight === 0) {
+    caption = (
+      <>
+        <code>{tokens[query]}</code> can’t attend to <code>{tokens[key]}</code> yet.
+      </>
+    );
+  }
 
   return (
-    <div className="projection-dot">
-      <div className="dot-terms">
-        {q.map((n, i) => (
-          <div key={i}>
-            <span className="query">{format(n)}</span>
-            <span>×</span>
-            <span className="key">{term(k[i])}</span>
-            {!rotated && <span className="dot-product">{term(n * k[i])}</span>}
-          </div>
-        ))}
+    <>
+      <ScoreMatrix step="averages" tokens={tokens} scores={weights} preview={setCell} />
+      <div className="embedding-caption">{caption}</div>
+    </>
+  );
+}
+
+const rootFour = renderToString(String.raw`\sqrt{4}`);
+
+export function RootFour() {
+  return <span className="inline-root" dangerouslySetInnerHTML={{ __html: rootFour }} />;
+}
+
+function Fraction({ top, bottom }: { top: ReactNode; bottom: ReactNode }) {
+  return (
+    <span className="score-fraction">
+      <span>{top}</span>
+      <span>{bottom}</span>
+    </span>
+  );
+}
+
+export function ScoreFormula({ step }: { step: string }) {
+  const product = (
+    <>
+      <var className="query">Q</var>
+      <var className="key">
+        K<sup>T</sup>
+      </var>
+    </>
+  );
+
+  if (step === "mask" || step === "softmax")
+    return <div className="score-formula">Masked scores</div>;
+
+  return (
+    <div className="score-formula">
+      Scores <span className="math-operator">=</span>{" "}
+      {step === "scaling" ? <Fraction top={product} bottom={<RootFour />} /> : product}
+    </div>
+  );
+}
+
+function WeightCalculation({
+  scores,
+  column,
+  weight,
+}: {
+  scores: number[];
+  column: number;
+  weight: number;
+}) {
+  const terms = scores.map(Math.exp);
+  const sum = terms.reduce((total, term) => total + term, 0);
+  const percent = weight * 100;
+  const numerator = terms[column];
+  const displayTerm = (n: number) => (n > 0 && n < 1 ? n.toPrecision(3) : format(n));
+
+  return (
+    <div className="score-detail weight-calculation">
+      <Fraction
+        top={
+          <>
+            <var>e</var>
+            <sup>{format(scores[column])}</sup>
+          </>
+        }
+        bottom={
+          <>
+            ∑ <var>e</var>
+            <sup>s</sup>
+          </>
+        }
+      />
+      ≈
+      <Fraction top={displayTerm(numerator)} bottom={displayTerm(sum)} />≈{" "}
+      <strong>{percent > 0 && percent < 0.01 ? "<0.01" : percent.toFixed(2)}%</strong>
+    </div>
+  );
+}
+
+export function PositionQuestion() {
+  return (
+    <div
+      className="attention-map position-question"
+      role="group"
+      aria-label="What happens to each query and key before we calculate scores?"
+    >
+      <div className="projection-input">
+        Input <var>X</var>
       </div>
-      <div className="dot-total">
-        <var className="query">
-          q<sub>{names.query}</sub>
-        </var>{" "}
-        ·{" "}
-        <var className="key">
-          k<sub>{names.key}</sub>
-        </var>{" "}
-        = <strong>{term(dot(q, k))}</strong>
+      <div className="projection-fork" aria-hidden="true" />
+      <ProjectionFormulas />
+      <div className="projection-pair">
+        <span className="rotated-label query">?</span>
+        <span className="rotated-label key">?</span>
       </div>
+      <div className="projection-fork score-join" aria-hidden="true" />
+      <ScoreFormula step="rope-question" />
     </div>
   );
 }
 
 function ScoreMatrix({
+  step,
   scores,
   tokens,
   selected,
   preview,
   select,
 }: {
+  step: string;
   scores: number[][];
   tokens: string[];
-  selected: Rows;
+  selected?: Rows;
   preview: (rows?: Rows) => void;
-  select: (rows: Rows) => void;
+  select?: (rows: Rows) => void;
 }) {
+  const averaging = step === "averages";
+  const showingWeights = averaging || step === "attention-weights";
+  const corner = useRef<HTMLTableCellElement>(null);
+
+  useLayoutEffect(() => {
+    const header = corner.current;
+    const panel = header?.closest<HTMLElement>(".layer-content");
+    if (!header || !panel) return;
+
+    // The table includes row labels to the left of the brackets.
+    const align = () => {
+      panel.style.setProperty("--matrix-gutter", header.getBoundingClientRect().width + "px");
+    };
+
+    const observer = new ResizeObserver(align);
+
+    align();
+    observer.observe(header);
+
+    return () => {
+      observer.disconnect();
+      panel.style.removeProperty("--matrix-gutter");
+    };
+  }, []);
+
   return (
     <>
-      <div className="projection-fork score-join" aria-hidden="true" />
-      <div className="score-formula">
-        Scores = <var className="query">Q</var>
-        <var className="key">
-          K<sup>T</sup>
-        </var>
-      </div>
-      <table className="score-matrix" aria-label="Unscaled scores by query row and key column">
+      {!showingWeights && <ScoreFormula step={step} />}
+      <table
+        className="score-matrix"
+        data-averaging={averaging}
+        aria-label={
+          showingWeights
+            ? "Attention weights by receiving row and source column"
+            : "Scores by query row and key column"
+        }
+      >
         <thead>
           <tr>
-            <th aria-label="Query" />
+            <th ref={corner} aria-label={showingWeights ? "Receiving token" : "Query"} />
             {tokens.map((token, key) => (
-              <th key={key} scope="col" data-lit={selected.key === key}>
+              <th key={key} scope="col" data-lit={selected?.key === key}>
                 {token}
               </th>
             ))}
@@ -166,30 +358,38 @@ function ScoreMatrix({
         </thead>
         <tbody>
           {scores.map((values, query) => (
-            <tr key={query}>
-              <th scope="row" data-lit={selected.query === query}>
+            <tr key={query} data-emphasis={step === "softmax" && query === 4}>
+              <th scope="row" data-lit={selected?.query === query}>
                 {tokens[query]}
               </th>
               {values.map((score, key) => {
                 const rows = { query, key };
-                const active = selected.query === query && selected.key === key;
+                const active = selected?.query === query && selected?.key === key;
+
+                const value =
+                  showingWeights && score > 0 && score < 0.005 ? "<0.01" : format(score);
 
                 return (
-                  <td key={key}>
+                  <td key={key} data-masked={score === -Infinity}>
                     <button
-                      aria-label={`Query ${tokens[query]}, key ${tokens[key]}, score ${format(score)}`}
+                      aria-label={
+                        showingWeights
+                          ? `${tokens[query]} takes ${value} from ${tokens[key]}`
+                          : `Query ${tokens[query]}, key ${tokens[key]}, score ${value}`
+                      }
+                      data-zero={showingWeights && score === 0}
                       data-lit={active}
                       onPointerEnter={(e) => {
-                        if (e.pointerType === "mouse") preview(rows);
+                        if (averaging || e.pointerType === "mouse") preview(rows);
                       }}
                       onPointerLeave={() => preview()}
                       onFocus={(e) => {
                         if (e.currentTarget.matches(":focus-visible")) preview(rows);
                       }}
                       onBlur={() => preview()}
-                      onClick={() => select(rows)}
+                      onClick={select && (() => select(rows))}
                     >
-                      {format(score)}
+                      {averaging ? <span key={value}>{value}</span> : value}
                     </button>
                   </td>
                 );
@@ -208,7 +408,7 @@ export function ProjectionOutput({
   tokens,
   selected,
   column,
-  rotated,
+  hideLabel,
   pair,
   inspect,
   select,
@@ -218,7 +418,7 @@ export function ProjectionOutput({
   tokens: string[];
   selected: number;
   column?: number;
-  rotated?: boolean;
+  hideLabel?: boolean;
   pair?: number;
   inspect?: (cell?: Cell) => void;
   select: (i: number, k: number) => void;
@@ -227,13 +427,7 @@ export function ProjectionOutput({
 
   return (
     <div className="projection-output">
-      {rotated ? (
-        <span className="rotated-label">
-          RoPE(<var>{label}</var>)
-        </span>
-      ) : (
-        <var>{label}</var>
-      )}
+      {!hideLabel && <var>{label}</var>}
       <div className="bracket projection-result">
         {result.map((r, i) => (
           <div key={i} data-lit={i === selected}>
@@ -278,8 +472,210 @@ export function ProjectionOutput({
   );
 }
 
+type Position = { i: number; j: number };
+
+function EquationMatrix({
+  label,
+  rowLabel,
+  columnLabel = "Head dimension",
+  values,
+  tone,
+  row,
+  column,
+  highlighted,
+  inspect,
+  select,
+  describe,
+}: {
+  label: ReactNode;
+  rowLabel?: string;
+  columnLabel?: string;
+  values: number[][];
+  tone: string;
+  row?: number;
+  column?: number;
+  highlighted?: boolean;
+  inspect?: (position?: Position) => void;
+  select?: (position: Position) => void;
+  describe?: (position: Position) => string;
+}) {
+  return (
+    <div className={"equation-matrix " + tone}>
+      <var>{label}</var>
+      <div className="matrix-slot">
+        <div className="bracket" data-highlighted={highlighted}>
+          {values.map((r, i) => (
+            <div key={i}>
+              {r.map((n, j) => {
+                const lit =
+                  (row !== undefined || column !== undefined) &&
+                  (row === undefined || row === i) &&
+                  (column === undefined || column === j);
+
+                const position = { i, j };
+
+                return select ? (
+                  <button
+                    key={j}
+                    data-lit={lit}
+                    aria-label={describe?.(position) + ", " + format(n)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") inspect?.(position);
+                    }}
+                    onPointerLeave={() => inspect?.()}
+                    onFocus={() => inspect?.(position)}
+                    onBlur={() => inspect?.()}
+                    onClick={() => select(position)}
+                  >
+                    {format(n)}
+                  </button>
+                ) : (
+                  <span key={j} data-lit={lit}>
+                    {format(n)}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+      <Dimensions
+        rows={values.length}
+        columns={values[0].length}
+        rowLabel={rowLabel}
+        columnLabel={columnLabel}
+      />
+    </div>
+  );
+}
+
+function MatrixEquals() {
+  return (
+    <span className="matrix-operator">
+      <span>=</span>
+      <span aria-hidden="true">=</span>
+    </span>
+  );
+}
+
+export function WeightEquations({
+  model,
+  tokens,
+  choice,
+  showScores,
+  part,
+  selected,
+  choose,
+}: {
+  model: ReturnType<typeof attentionHead>;
+  tokens: string[];
+  choice: Role;
+  showScores: boolean;
+  part: string;
+  selected: Rows;
+  choose: (rows: Rows) => void;
+}) {
+  const fromText = part === "query" || part === "key" ? part : undefined;
+  const [component, setComponent] = useState<Position>();
+  const [pair, setPair] = useState<Position>();
+  const role = fromText ?? choice;
+  const label = symbols[role];
+  const keyTranspose = model.key[0].map((_, j) => model.key.map((r) => r[j]));
+  const query = pair?.i ?? selected.query;
+  const key = pair?.j ?? selected.key;
+
+  return (
+    <div
+      className="attention-map weight-equations"
+      data-sum={showScores}
+      role="group"
+      aria-label="Query and key weights"
+    >
+      <Input input={model.input} tokens={tokens} selected={showScores ? undefined : component?.i} />
+      <div className="projection-fork" aria-hidden="true" />
+      <ProjectionFormulas active={showScores ? undefined : role} preview={showScores} />
+      <div
+        className="projection-fork score-join"
+        data-branch={showScores ? "both" : role}
+        aria-hidden="true"
+      />
+      {!showScores ? (
+        <div className="matrix-equation" key="projection">
+          <EquationMatrix
+            tone={role}
+            label={label}
+            values={model[role]}
+            row={component?.i ?? selected[role]}
+            column={component?.j}
+            inspect={setComponent}
+            select={({ i }) => choose({ ...selected, [role]: i })}
+            describe={({ i, j }) => label + " for " + tokens[i] + ", component " + (j + 1)}
+          />
+          <MatrixEquals />
+          <EquationMatrix
+            tone="input-matrix"
+            columnLabel="Embedding dimension"
+            label="X"
+            values={model.input}
+            row={component?.i}
+          />
+          <EquationMatrix
+            tone={role}
+            label={
+              <>
+                W<sub>{label}</sub>
+              </>
+            }
+            rowLabel="Embedding dimension"
+            values={weights[role]}
+            column={component?.j}
+            highlighted={!!fromText}
+          />
+        </div>
+      ) : (
+        <div className="matrix-equation" key="scores">
+          <EquationMatrix
+            tone="score-values"
+            columnLabel="Input sequence length"
+            label="Scores"
+            values={model.query.map((q) => model.key.map((k) => dot(q, k)))}
+            row={query}
+            column={key}
+            inspect={setPair}
+            select={({ i, j }) => choose({ query: i, key: j })}
+            describe={({ i, j }) => "Query " + tokens[i] + ", key " + tokens[j] + ", score"}
+          />
+          <MatrixEquals />
+          <EquationMatrix tone="query" label="Q" values={model.query} row={query} />
+          <EquationMatrix
+            tone="key"
+            label={
+              <>
+                K<sup>T</sup>
+              </>
+            }
+            rowLabel="Head dimension"
+            columnLabel="Input sequence length"
+            values={keyTranspose}
+            column={key}
+          />
+        </div>
+      )}
+      {!showScores && (
+        <div className="projection-toggle" role="group" aria-label="Show calculation">
+          {(["query", "key"] as const).map((r) => (
+            <button key={r} className={r} aria-pressed={role === r} data-projection={r}>
+              {r === "query" ? "Query" : "Key"}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AttentionMap({
-  input,
+  model,
   tokens,
   step,
   row,
@@ -287,7 +683,7 @@ export default function AttentionMap({
   part,
   setHover,
 }: {
-  input: number[][];
+  model: ReturnType<typeof attentionHead>;
   tokens: string[];
   step: string;
   row: Rows;
@@ -295,197 +691,180 @@ export default function AttentionMap({
   part: string;
   setHover: (value?: string) => void;
 }) {
-  const model = attentionHead(input);
+  const { input } = model;
+
   const [hovered, setPreview] = useState<Cell & { step: string }>();
   const preview = hovered?.step === step ? hovered : undefined;
-  const [columns, setColumns] = useState({ query: 0, key: 0 });
   const fromText = part === "query" || part === "key" ? part : undefined;
-  const current = step === "query" || step === "key" ? step : undefined;
-  const focus = current ?? preview?.role ?? fromText;
-  const rotated = step === "rope-summary";
+  const focus = preview?.role ?? fromText;
+  const result = step === "attention-weights";
+  const masked = step === "mask" || step === "softmax";
+  const rotated = step === "rope-summary" || step === "scaling" || masked || result;
   const matrices = rotated ? { query: model.rotatedQ, key: model.rotatedK } : model;
-  const [scorePreview, setScorePreview] = useState<Rows>();
-  const selected = { ...(rotated && scorePreview ? scorePreview : row) };
+  const [scorePreview, setScorePreview] = useState<{ rows: Rows; step: string }>();
+
+  const [choices, setChoices] = useState<Record<string, Rows>>({
+    mask: { query: 1, key: 3 },
+    softmax: { query: 4, key: 3 },
+    "attention-weights": { query: 4, key: 3 },
+  });
+
+  const initial = choices[step] ?? row;
+
+  function choose(rows: Rows) {
+    if (masked || result) setChoices({ ...choices, [step]: rows });
+    else setRow(rows);
+  }
+
+  const selected = { ...(scorePreview?.step === step ? scorePreview.rows : initial) };
   if (preview) selected[preview.role] = preview.i;
 
-  const showWork = focus && step !== "dot" && !rotated;
+  const singlePair = step === "queries";
+  const showDotProduct = singlePair || step === "query-scores" || step === "rope-summary";
+
+  const rawScores = rotated
+    ? model.rawScores
+    : model.query.map((q) => model.key.map((k) => dot(q, k)));
+
+  const unmasked = step === "scaling" ? model.scores : rawScores;
+  const scores = masked ? model.mask : unmasked;
+  const score = scores[selected.query][selected.key];
 
   function inspect(cell?: Cell) {
     setPreview(cell ? { ...cell, step } : undefined);
     setHover(cell?.role);
   }
 
-  function calculation(role: Role) {
-    const i = selected[role];
-    const j = preview?.j ?? columns[role];
-
-    return (
-      <div className={"projection-work " + role}>
-        <var>
-          x<sub>{tokens[i]}</sub>
-        </var>
-        <div className="bracket">
-          {input[i].map((n, k) => (
-            <span key={k}>{format(n)}</span>
-          ))}
-        </div>
-        ×
-        <div className="bracket">
-          {weights[role].map((r, k) => (
-            <span key={k}>{format(r[j])}</span>
-          ))}
-        </div>
-        = <strong>{format(model[role][i][j])}</strong>
-      </div>
-    );
-  }
-
   function branch(role: Role) {
-    const label = symbols[role];
-
-    const w = weights[role];
-    const result = matrices[role];
-    const j = preview?.j ?? columns[role];
-    const highlight = current === role;
-
     return (
-      <div className={"projection-branch " + role} key={role}>
-        {current && (
-          <>
-            <div className="projection-source">
-              <var>X</var>
-              <div className="bracket">
-                {input.map((r, i) => (
-                  <div key={i} data-lit={i === selected[role]}>
-                    {r.map((n, k) => (
-                      <span key={k}>{format(n)}</span>
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <Dimensions rows={input.length} columns={input[0].length} />
-            </div>
-            <span className="projection-operator">×</span>
-            <div className="projection-operand">
-              <var>
-                W<sub>{label}</sub>
-              </var>
-              <div className="bracket">
-                {w.map((r, i) => (
-                  <div key={i}>
-                    {r.map((n, k) => (
-                      <span key={k} data-lit={highlight && j === k}>
-                        {format(n)}
-                      </span>
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <Dimensions
-                rows={w.length}
-                columns={w[0].length}
-                rowLabel="Embedding dimension"
-                columnLabel="Head dimension"
-              />
-            </div>
-            <span className="projection-operator">=</span>
-          </>
-        )}
+      <div className={"projection-branch " + role} key={role} data-highlighted={fromText === role}>
         <ProjectionOutput
           role={role}
-          rotated={rotated}
-          result={result}
+          hideLabel={rotated}
+          result={matrices[role]}
           tokens={tokens}
           selected={selected[role]}
-          column={highlight ? j : undefined}
           inspect={inspect}
-          select={(i, k) => {
-            setColumns({ ...columns, [role]: k });
-            setRow({ ...row, [role]: i });
+          select={(i) => {
+            choose({ ...initial, [role]: i });
           }}
         />
-        {!current && !rotated && (
-          <div className="projection-token">
-            <var>
-              {label.toLowerCase()}
-              <sub>{tokens[selected[role]]}</sub>
-            </var>
-          </div>
-        )}
       </div>
     );
   }
 
-  const intro = step === "queries";
+  const label = rotated ? "Rotated queries and keys" : "Queries and keys";
 
   return (
     <div
       className="attention-map"
-      data-intro={intro}
-      data-scores={rotated}
+      data-scores="true"
+      data-result={result}
       role="group"
-      aria-label={rotated ? "Rotated queries and keys" : "Queries and keys"}
+      aria-label={result ? "Attention weights" : label}
     >
-      <Input input={input} tokens={tokens} selected={focus ? selected[focus] : undefined} />
+      <Input
+        input={input}
+        tokens={tokens}
+        selected={focus && rotated ? selected[focus] : undefined}
+      />
       <div className="projection-fork" aria-hidden="true" />
-      <div className="projection-formulas">
-        {(["query", "key"] as const).map((role) => (
-          <var
-            className={"projection-formula " + role}
-            key={role}
-            data-dim={!!current && current !== role}
-          >
-            {symbols[role]} = <span>X</span> W<sub>{symbols[role]}</sub>
-          </var>
-        ))}
-      </div>
-      {!intro && (
+      {rotated && <ProjectionFormulas preview rotated />}
+      {!result && (
+        <div className="projection-pair" data-single="false">
+          {branch("query")}
+          {branch("key")}
+        </div>
+      )}
+      <div className="projection-fork score-join" aria-hidden="true" />
+      {result && (
         <>
-          <div className="projection-pair" data-single={!!current}>
-            {current ? (
-              branch(current)
-            ) : (
-              <>
-                {branch("query")}
-                {branch("key")}
-              </>
-            )}
+          <ScoreFormula step="scaling" />
+          <div className="softmax-line">
+            Weights <span className="math-operator">=</span> softmax(mask_scores)
           </div>
-          {showWork && calculation(focus)}
-          {rotated && (
-            <ScoreMatrix
-              scores={model.rawScores}
-              tokens={tokens}
-              selected={selected}
-              preview={setScorePreview}
-              select={setRow}
-            />
-          )}
-          {(step === "dot" || rotated) && (
-            <DotProduct
-              rotated={rotated}
-              q={matrices.query[selected.query]}
-              k={matrices.key[selected.key]}
-              names={{ query: tokens[selected.query], key: tokens[selected.key] }}
-            />
-          )}
-          {!rotated && (
-            <div className="projection-next" aria-hidden="true">
-              <div>
-                <span>
-                  RoPE(<var>Q</var>)
-                </span>
-                <span>
-                  RoPE(<var>K</var>)
-                </span>
-              </div>
-              <div className="projection-fork" />
-              <span>Scaled scores</span>
-              <span>Causal mask</span>
-              <span>Softmax</span>
-            </div>
-          )}
         </>
+      )}
+      <div className="score-reveal" inert={singlePair}>
+        <div>
+          <ScoreMatrix
+            step={step}
+            scores={result ? model.weights : scores}
+            tokens={tokens}
+            selected={selected}
+            preview={(rows) => setScorePreview(rows && { rows, step })}
+            select={choose}
+          />
+        </div>
+      </div>
+      {result && (
+        <WeightCalculation
+          scores={model.mask[selected.query]}
+          column={selected.key}
+          weight={model.weights[selected.query][selected.key]}
+        />
+      )}
+      {showDotProduct && (
+        <div className="intro-equation">
+          <var className="query">
+            Q<sub>{tokens[selected.query]}</sub>
+          </var>
+          ·
+          <var className="key">
+            K<sub>{tokens[selected.key]}</sub>
+          </var>
+          <span className="equation-operator math-operator">=</span>
+          {matrices.query[selected.query].map((n, i) => (
+            <span key={i}>
+              {i > 0 && <span className="equation-operator">+</span>}
+              <span className="query">{format(n)}</span>
+              <span className="math-operator">×</span>
+              <span className="key">{format(matrices.key[selected.key][i])}</span>
+            </span>
+          ))}
+          <span className="equation-operator math-operator">≈</span>
+          <strong>{format(score)}</strong>
+        </div>
+      )}
+      {(masked || step === "scaling") && (
+        <div className="score-detail" data-scaling={step === "scaling"}>
+          {step === "scaling" ? (
+            <>
+              <Fraction
+                top={
+                  <>
+                    <var className="query">
+                      q<sub>{tokens[selected.query]}</sub>
+                    </var>
+                    {" · "}
+                    <var className="key">
+                      k<sub>{tokens[selected.key]}</sub>
+                    </var>
+                  </>
+                }
+                bottom={<RootFour />}
+              />
+              <span className="math-operator">=</span>
+              <Fraction top={format(model.rawScores[selected.query][selected.key])} bottom={2} />
+              <span className="math-operator">=</span>
+              <strong>{format(score)}</strong>
+            </>
+          ) : (
+            <>
+              <code className="query">{tokens[selected.query]}</code>{" "}
+              {score === -Infinity ? "can’t" : "can"} attend to{" "}
+              <code className="key">{tokens[selected.key]}</code>
+              {score === -Infinity ? " because it comes later." : "."}
+            </>
+          )}
+        </div>
+      )}
+      {showDotProduct && (
+        <div className="score-reveal" inert={singlePair}>
+          <div className="score-caption">
+            Taking the dot product of one query with every key gives one row of scores.
+          </div>
+        </div>
       )}
     </div>
   );

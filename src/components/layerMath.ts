@@ -92,20 +92,3 @@ export function attentionHead(input: number[][]) {
     residual,
   };
 }
-
-// Allocate rounding remainders so the displayed percentages always sum to 100.
-export function redistribute(previous: number[], index: number, value: number) {
-  const remaining = 100 - previous[index];
-  let cumulative = 0;
-
-  return previous.map((n, i) => {
-    if (i === index) return value;
-
-    const fraction = remaining ? n / remaining : 1 / (previous.length - 1);
-    const start = Math.round(cumulative);
-
-    cumulative += fraction * (100 - value);
-
-    return Math.round(cumulative) - start;
-  });
-}

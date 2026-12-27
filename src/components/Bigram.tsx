@@ -308,7 +308,7 @@ export function EntryCount() {
 
   const formatted = scientific ? (
     <>
-      {scientific[0]} × 10<sup>{scientific[1]}</sup>
+      {scientific[0]} <span className="math-operator">×</span> 10<sup>{scientific[1]}</sup>
     </>
   ) : (
     (count ?? "…")
@@ -355,12 +355,12 @@ export function EntryCount() {
             <sup>{depth}</sup>
             <small>rows</small>
           </span>
-          <span>×</span>
+          <span className="math-operator">×</span>
           <span>
             {vocabularySize}
             <small>probabilities per row</small>
           </span>
-          <span>{scientific ? "≈" : "="}</span>
+          <span className="math-operator">{scientific ? "≈" : "="}</span>
           <span>
             {formatted}
             <small>entries</small>

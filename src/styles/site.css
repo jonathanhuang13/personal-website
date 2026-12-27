@@ -22,6 +22,9 @@
   article :is(strong, b) {
     font-weight: 700;
   }
+  article select {
+    border-inline-end: 0.4em solid transparent;
+  }
   article p {
     @apply my-5;
   }

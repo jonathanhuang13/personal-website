@@ -76,9 +76,12 @@
 .vocabulary-note p {
   margin: 0;
 }
-article:has(.bigram) :not(pre) > code {
+article:has(.bigram) :not(pre) > code,
+.comparison select[name="prefix"] {
   font-family: var(--font-mono);
   font-size: 0.82em;
+}
+article:has(.bigram) :not(pre) > code {
   color: light-dark(#233960, #d3e1ff);
   background: light-dark(#edf1fa, #293141);
   border-radius: 3px;
@@ -103,10 +106,10 @@ article:has(.bigram) :not(pre) > code {
   border-color: #94baff;
 }
 .story button,
-.story output {
+.controls output {
   font: 14px/1.6 var(--font-mono);
 }
-.story output {
+.controls output {
   color: var(--color-interactive);
   padding-left: 12px;
 }

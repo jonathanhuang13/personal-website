@@ -80,11 +80,6 @@
   color: var(--green);
   font: 600 1.1em var(--font-mono);
 }
-.layer-stage[data-focus="query"] .order-product .query,
-.layer-stage[data-focus="key"] .order-product .key {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  border-radius: 4px;
-}
 .rotary {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;

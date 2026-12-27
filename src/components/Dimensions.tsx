@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import "../styles/dimensions.css";
 
-function Dimension({ value, label }: { value: number; label: string }) {
+function Dimension({ value, label }: { value: number | string; label: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
 
@@ -37,6 +37,12 @@ function Dimension({ value, label }: { value: number; label: string }) {
   );
 }
 
+export function HeadDimension() {
+  return (
+    <Dimension value="head dimension" label="The number of values in each query or key vector." />
+  );
+}
+
 export default function Dimensions({
   rows,
   columns,
@@ -51,7 +57,7 @@ export default function Dimensions({
   return (
     <span className="flow-shape">
       <Dimension value={rows} label={rowLabel} />
-      ×
+      <span className="math-operator">×</span>
       <Dimension value={columns} label={columnLabel} />
     </span>
   );

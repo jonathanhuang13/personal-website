@@ -3,13 +3,41 @@
   --wash: color-mix(in srgb, var(--color-interactive) 10%, var(--color-paper));
 }
 .comparison .model {
-  --figure-height: min(95svh, 700px);
-  --row: clamp(16px, 3.1svh, 28px);
+  --row: clamp(20px, (95svh - 365px) / 17, 28px);
   gap: 1em;
+}
+@media (min-width: 760px) {
+  /* Keep the figure pinned from the first to the last line crossing mid-screen. */
+  .comparison {
+    grid-template-rows: 50dvh auto 50dvh;
+    margin-block: -50dvh;
+    pointer-events: none;
+  }
+  .comparison .story {
+    grid-row: 2;
+    pointer-events: auto;
+  }
+  .comparison .model {
+    grid-row: 1 / -1;
+    top: 0;
+    height: 100dvh;
+    min-height: 0;
+    pointer-events: auto;
+  }
+  .comparison:not([data-entered]) .model,
+  .bigram:has(+ .transformer .comparison[data-entered]) .model {
+    visibility: hidden;
+  }
+  .comparison .model:is([data-example="bigram"], [data-example="weights"]) figcaption {
+    display: none;
+  }
 }
 .comparison .context-table {
   display: grid;
   grid-template-rows: 1fr;
+}
+.comparison .context-table[aria-hidden="false"] {
+  margin-top: clamp(12px, 3svh, 30px);
 }
 .comparison .context-table .matrix {
   min-height: 0;
@@ -25,10 +53,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .comparison .context-table {
     transition:
+      margin-top 340ms cubic-bezier(0.22, 0.68, 0.25, 1),
       grid-template-rows 340ms cubic-bezier(0.22, 0.68, 0.25, 1),
       opacity 240ms ease-out,
       transform 300ms ease-out;
   }
+  .comparison .context-table tr,
   .comparison .context-table td {
     transition:
       color 180ms ease-out,
@@ -54,17 +84,53 @@
 .comparison .model caption {
   padding-left: 0;
 }
-.comparison-scroll {
-  --hold: min(400px, 45dvh);
-  display: flow-root;
+.comparison .model figcaption {
+  font: clamp(13px, 3cqw, 15px)/1.3 var(--font-serif);
+  text-wrap: balance;
+  margin: 0;
+  text-align: center;
 }
-.comparison-scroll::after,
+.country-switch {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 6px;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  font: 13px/28px var(--font-mono);
+}
+.country-switch label {
+  position: relative;
+  padding-inline: 12px;
+  border-radius: 4px;
+}
+.country-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.country-switch label:has(:checked) {
+  color: var(--color-interactive);
+  background: var(--wash);
+}
+.country-switch label:has(:focus-visible) {
+  outline: 2px solid var(--color-interactive);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .country-switch label {
+    transition:
+      background-color 180ms,
+      color 180ms;
+  }
+}
 .token-scroll::after {
   content: "";
   display: block;
   height: var(--hold, 0px);
 }
-.comparison-scroll .transformer,
 .token-story {
   position: sticky;
   top: var(--pin);
@@ -86,13 +152,23 @@
   --pin: auto;
 }
 @media (prefers-reduced-motion: reduce) {
-  .token-scroll,
-  .comparison-scroll {
+  .token-scroll {
     --hold: 0px;
   }
 }
 .token-stage [data-token="pieces"] .vocabulary-note {
   margin-top: 0;
+}
+.transformer[data-representing] .comparison .story section,
+.transformer:not([data-representing]) .token-stage .story section,
+.transformer:not([data-representing]) .token-story > h3,
+.token-story:not(:has([data-token="words"][data-active])) > h3 {
+  opacity: 0.36;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .token-story > h3 {
+    transition: opacity 180ms ease-out;
+  }
 }
 .transformer[data-representing] .comparison .model,
 .transformer:not([data-representing]) .representation {
@@ -180,7 +256,7 @@
 }
 .vectors {
   --label: 7.4em;
-  --row-size: 2.5em;
+  --row-size: clamp(18px, (90svh - 110px) / 12, 2.5em);
   font: clamp(12px, 3.1cqw, 16px)/1.4 var(--font-mono);
   width: min(100%, 26em);
   margin: auto;
@@ -190,7 +266,7 @@
   margin-bottom: 0.45em;
 }
 .lookup-diagram {
-  --height: min(2.1em, 23px);
+  --height: clamp(16px, (90svh - 175px) / 17, 23px);
   display: grid;
   grid-template-columns: 35% 65%;
   align-items: center;
@@ -219,9 +295,17 @@
   font-family: "STIX Two Math", "Cambria Math", math;
 }
 @media (min-width: 760px) {
-  .representation:has(.lookup-diagram) {
-    height: 460px;
-    top: max(0px, calc(50svh - 230px));
+  /* Keep the full matrix pinned until the next figure takes over. */
+  .token-stage {
+    grid-template-rows: auto 60svh;
+    margin-bottom: -60svh;
+  }
+  .representation {
+    grid-row: 1 / -1;
+  }
+  .representation:has(.vectors) {
+    height: min(90svh, 600px);
+    top: max(5svh, calc(50svh - 300px));
   }
 }
 .indices {
@@ -233,24 +317,48 @@
 }
 .lookup-caption select {
   font: 0.9em var(--font-mono);
+}
+.comparison select,
+.lookup-caption select {
   color: var(--color-interactive);
   background: var(--wash);
   field-sizing: content;
   cursor: pointer;
-  padding: 0 0.15em;
+  padding: 0 0.4em;
   border-radius: 3px;
 }
-.token-stage:has(.lookup-caption select:is(:hover, :focus-visible)) [data-selected="true"],
-.lookup-diagram:has(.indices [data-selected]:hover) [data-selected="true"] {
+.lookup-diagram [data-selected="true"] {
   background-color: var(--wash);
+  color: var(--color-interactive);
+}
+.indices [data-selected] {
+  padding: 0.12em 0.2em;
+  margin-inline: -0.2em;
+  border-radius: 3px;
 }
 .lookup-diagram [data-selected] {
   transition: background-color 140ms ease-out;
 }
 @media (max-width: 759px) {
-  .lookup-diagram {
-    --height: clamp(14px, 2.15svh, 1.9em);
-    row-gap: clamp(16px, 3svh, 28px);
+  .representation .lookup-diagram {
+    --height: clamp(14px, (44svh - 92px) / 12, 21px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    font-size: clamp(8px, 2.9cqw, 12px);
+  }
+  .input-ids {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+  }
+  .input-ids > :first-child,
+  .input-ids .indices {
+    margin: 0;
+  }
+  .lookup-result {
+    grid-column: 2;
   }
 }
 @container (max-width: 400px) {
@@ -401,7 +509,7 @@
     animation: country-in 260ms ease-out both;
   }
 }
-@media (max-width: 759px), (max-height: 630px) {
+@media (max-width: 759px), (max-height: 750px) {
   .comparison .prompt + .matrix tbody tr:not(.selected) {
     line-height: 0;
   }
@@ -426,8 +534,11 @@
   }
 }
 @media (max-width: 759px) {
+  .comparison .model figcaption {
+    min-height: calc(2.6em + 40px);
+  }
   .comparison .model {
-    height: clamp(270px, 43svh, 375px);
+    height: clamp(314px, 46svh, 406px);
   }
   .representation {
     grid-column: 1;
@@ -437,8 +548,9 @@
     background: var(--color-paper);
     box-shadow: 0 10px 10px var(--color-paper);
   }
-  .vectors {
-    --row-size: clamp(20px, 3.6svh, 30px);
+  .representation > .vectors {
+    --row-size: clamp(15px, (44svh - 85px) / 12, 22px);
+    font-size: clamp(11px, 3.5cqw, 13px);
   }
   .vocab-view > .token-array {
     font-size: clamp(12px, 4cqw, 18px);

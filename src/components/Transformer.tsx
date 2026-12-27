@@ -7,86 +7,91 @@ import "../styles/transformer.css";
 export const vocabulary = Object.keys(table);
 const ids = [0, 1, 2, 3, 5];
 
+const promptTokens = ["The", "capital", "of", "France", "is"];
+
+function prefixThrough(token: string) {
+  return promptTokens.slice(0, promptTokens.indexOf(token) + 1).join(" ");
+}
+
+export function PrefixPicker() {
+  return (
+    <select name="prefix" aria-label="Input sequence" defaultValue="capital">
+      {promptTokens.map((token) => (
+        <option key={token} value={token}>
+          {prefixThrough(token)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function Comparison() {
   const figure = useRef<HTMLElement>(null);
   const [step, setStep] = useState("bigram");
+  const [prefix, setPrefix] = useState("capital");
+  const [selection, setSelection] = useState("France");
 
   useEffect(() => {
-    const stage = figure.current?.closest<HTMLElement>(".comparison");
-    const track = stage?.closest<HTMLElement>(".comparison-scroll");
-    const article = stage?.closest<HTMLElement>(".transformer");
-    if (!stage || !track || !article) return;
+    const visual = figure.current;
+    const stage = visual?.closest<HTMLElement>(".comparison");
+    if (!visual || !stage) return;
 
     const sections = Array.from(stage.querySelectorAll<HTMLElement>("section[data-example]"));
     const stacked = matchMedia("(max-width: 759px)");
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-    const comparison = sections[1];
-    let pin = 0;
-    let hold = 0;
+    const activate = (active: HTMLElement) => {
+      const mode = active.dataset.example;
+      if (!mode || stage.dataset.mode === mode) return;
+
+      sections.forEach((section) => section.toggleAttribute("data-active", section === active));
+      stage.dataset.mode = mode;
+      setStep(mode);
+    };
 
     const update = () => {
-      const progress = pin - track.getBoundingClientRect().top;
-      let active = comparison;
-      if (progress < -comparison.offsetHeight / 2) active = sections[0];
+      const line = (innerHeight + (stacked.matches ? visual.offsetHeight : 0)) / 2;
 
-      if (progress > hold + comparison.offsetHeight / 2) active = sections[2];
-
-      const mode = active.dataset.example;
-      const country = progress < hold / 2 ? "France" : "Germany";
-
-      if (stage.dataset.mode !== mode) {
-        sections.forEach((section) => section.toggleAttribute("data-active", section === active));
-        stage.dataset.mode = mode;
-      }
-
-      setStep(active === sections[0] ? "bigram" : country);
+      stage.toggleAttribute("data-entered", sections[0].getBoundingClientRect().top <= line);
+      activate(
+        sections.find((section) => section.getBoundingClientRect().bottom > line) ?? sections[3],
+      );
     };
 
-    // Pin the article while the comparison paragraph is in the reading area.
-    // The extra scroll distance is consumed here, without adding gaps between paragraphs.
-    const measure = () => {
-      const top = stacked.matches ? (figure.current?.offsetHeight ?? 0) : 0;
-      const center = top + (innerHeight - top) / 2;
+    const interact = (event: Event) => {
+      const select = event.target;
+      if (!(select instanceof HTMLSelectElement) || select.name !== "prefix") return;
 
-      const middle =
-        comparison.getBoundingClientRect().top -
-        article.getBoundingClientRect().top +
-        comparison.offsetHeight / 2;
+      const section = select.closest<HTMLElement>("section[data-example]");
+      if (!section) return;
 
-      const figureHeight = figure.current?.offsetHeight ?? 0;
-
-      const limit = stacked.matches
-        ? -Infinity
-        : figureHeight - stage.offsetTop - stage.offsetHeight;
-
-      pin = Math.min(0, Math.max(limit, center - middle));
-      hold = reduced.matches ? 0 : Math.min(400, innerHeight * 0.45);
-      track.style.setProperty("--hold", hold + "px");
-      article.style.setProperty("--pin", pin + "px");
-      update();
+      activate(section);
+      setPrefix(select.value);
+      const label = section.querySelector("output");
+      if (label) label.textContent = select.value;
     };
 
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(update);
 
-    observer.observe(stage);
-    observer.observe(comparison);
+    observer.observe(visual);
     window.addEventListener("scroll", update);
-    window.addEventListener("resize", measure);
-    reduced.addEventListener("change", measure);
-    measure();
+    window.addEventListener("resize", update);
+    stage.addEventListener("focusin", interact);
+    stage.addEventListener("input", interact);
+    update();
 
     return () => {
       observer.disconnect();
-
       window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", measure);
-      reduced.removeEventListener("change", measure);
+      window.removeEventListener("resize", update);
+      stage.removeEventListener("focusin", interact);
+      stage.removeEventListener("input", interact);
     };
   }, []);
 
-  const germany = step === "Germany";
-  const country = germany ? "Germany" : "France";
+  const country = step === "context" || step === "weights" ? selection : "France";
+  const germany = country === "Germany";
+  const city = germany ? "Berlin" : "Paris";
+  const current = step === "compare" ? prefix : "is";
 
   // Illustrative distributions for each prefix of the prompt.
   const rows: typeof table = {
@@ -100,12 +105,25 @@ export function Comparison() {
   return (
     <figure className="model" ref={figure} data-example={step}>
       <div className="prompt">
-        The capital of <strong key={country}>{country}</strong> is
+        {promptTokens.map((token, i) => {
+          const word = token === "France" ? country : token;
+
+          return (
+            <span key={i}>
+              {i > 0 && " "}
+              {word === (step === "compare" ? prefix : country) ? (
+                <strong key={word}>{word}</strong>
+              ) : (
+                word
+              )}
+            </span>
+          );
+        })}
       </div>
       <ProbabilityMatrix
         rows={table}
         vocabulary={vocabulary}
-        current="is"
+        current={current}
         caption="Bigram language model"
         axis="Current token"
       />
@@ -113,12 +131,44 @@ export function Comparison() {
         <ProbabilityMatrix
           rows={rows}
           vocabulary={vocabulary}
-          current="is"
-          next={germany ? "Berlin" : "Paris"}
+          current={current}
+          next={step === "compare" ? undefined : city}
           caption="Transformer-based LLM"
           axis="Input sequence"
         />
       </div>
+      <figcaption>
+        <div aria-live="polite">
+          {step === "compare" && (
+            <>
+              The highlighted row represents the probability of the next token given{" "}
+              <code>{prefixThrough(prefix)}</code>.
+            </>
+          )}
+          {step === "context" && (
+            <>
+              Changing <code>{country}</code> updates the LLM’s probability distribution for{" "}
+              <code>is</code>.
+            </>
+          )}
+        </div>
+        {step === "context" && (
+          <div className="country-switch" role="radiogroup" aria-label="Country">
+            {["France", "Germany"].map((name) => (
+              <label key={name}>
+                <input
+                  type="radio"
+                  name="country"
+                  value={name}
+                  checked={country === name}
+                  onChange={() => setSelection(name)}
+                />
+                {name}
+              </label>
+            ))}
+          </div>
+        )}
+      </figcaption>
     </figure>
   );
 }
@@ -213,6 +263,7 @@ export function Representation() {
     let hold = 0;
 
     const article = track.closest(".transformer");
+    const heading = story.querySelector("h3") ?? track;
 
     const update = () => {
       const distance = pin - track.getBoundingClientRect().top;
@@ -221,7 +272,7 @@ export function Representation() {
 
       const line = top + (innerHeight - top) * 0.45;
       const lookupTop = lookup.getBoundingClientRect().top;
-      const entering = track.getBoundingClientRect().top < innerHeight * 0.54;
+      const entering = heading.getBoundingClientRect().top <= innerHeight * 0.45;
 
       article?.toggleAttribute("data-representing", entering);
 
@@ -292,25 +343,20 @@ export function Representation() {
   return (
     <figure className="representation" ref={figure}>
       {(mode === "words" || mode === "pieces") && <Vocabulary subwords={mode === "pieces"} />}
-      {mode === "space" && <EmbeddingPlot weights={plotWeights} vocabulary={vocabulary} />}
+      {mode === "space" && <EmbeddingPlot weights={weights} vocabulary={vocabulary} />}
       {mode === "embedding" && <Vectors />}
       {mode === "lookup" && <LookupDiagram selected={selected} />}
     </figure>
   );
 }
 
-export const weights = [
-  [-0.14, 0.25, 0.1],
-  [-0.21, 0.61, 0.72],
-  [0.05, -0.13, 0.3],
-  [0.81, 0.32, -0.42],
-  [0.77, 0.38, -0.39],
-  [0.12, 0.04, -0.2],
-];
-
-// The printed matrix is an excerpt. Complete the plot with illustrative vectors
-// for the remaining vocabulary, keeping each capital near its country.
-const additionalVectors: Record<string, number[]> = {
+const embeddings: Record<string, number[]> = {
+  The: [-0.14, 0.25, 0.1],
+  capital: [-0.21, 0.61, 0.72],
+  of: [0.05, -0.13, 0.3],
+  France: [0.81, 0.32, -0.42],
+  Germany: [0.77, 0.38, -0.39],
+  is: [0.12, 0.04, -0.2],
   Paris: [0.84, 0.26, -0.42],
   Berlin: [0.74, 0.44, -0.42],
   Rome: [0.64, 0.62, -0.24],
@@ -319,7 +365,7 @@ const additionalVectors: Record<string, number[]> = {
   END: [0.23, -0.32, 0.71],
 };
 
-const plotWeights = vocabulary.map((token, id) => weights[id] ?? additionalVectors[token]);
+export const weights = vocabulary.map((token) => embeddings[token]);
 
 export function Weight() {
   return (
@@ -417,13 +463,21 @@ function LookupDiagram({ selected }: { selected: number }) {
         <div className="notation">
           <LookupFormula />
         </div>
-        <Vectors selected={active} input={input} />
+        <Vectors selected={active} input={input} onPreview={setPreview} />
       </div>
     </div>
   );
 }
 
-function Vectors({ input, selected }: { input?: number[]; selected?: number }) {
+function Vectors({
+  input,
+  selected,
+  onPreview,
+}: {
+  input?: number[];
+  selected?: number;
+  onPreview?: (id: number | null) => void;
+}) {
   const rows = input ?? weights.map((_, id) => id);
 
   return (
@@ -449,7 +503,16 @@ function Vectors({ input, selected }: { input?: number[]; selected?: number }) {
         {selected === undefined && <span className="axis-title token-axis">token</span>}
         <div className="matrix-rows">
           {rows.map((id) => (
-            <div key={id} className="vector-row" data-selected={selected === id}>
+            <div
+              key={id}
+              className="vector-row"
+              data-selected={selected === id}
+              tabIndex={onPreview ? 0 : undefined}
+              onPointerEnter={() => onPreview?.(id)}
+              onPointerLeave={() => onPreview?.(null)}
+              onFocus={() => onPreview?.(id)}
+              onBlur={() => onPreview?.(null)}
+            >
               <div>
                 <span className="row-label">{vocabulary[id]}</span>
                 <div className="coordinates">
