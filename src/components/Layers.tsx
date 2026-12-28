@@ -8,8 +8,9 @@ import AttentionMap, {
   WeightEquations,
 } from "./AttentionMap";
 import Dimensions from "./Dimensions";
+import Mlp from "./Mlp";
 import { weights, vocabulary } from "./Transformer";
-import { add, attentionHead, mix, rotationRates } from "./layerMath";
+import { add, attentionHead, mix, mlp, rotationRates } from "./layerMath";
 import "../styles/layers.css";
 
 function averageWeights(tokens: string[], row: number) {
@@ -49,8 +50,8 @@ function useStory() {
       return;
 
     const sections = Array.from(story.querySelectorAll<HTMLElement>("[data-layer]"));
-    const opening = attention.querySelector<HTMLElement>('[data-layer="attention"]');
-    const intro = sections.filter((section) => !attention.contains(section));
+    const groups = Array.from(prose.querySelectorAll("details"));
+    let visible = sections;
     const mobile = matchMedia("(max-width:759px)");
     let last = "";
     let projectionPin = 0;
@@ -67,8 +68,10 @@ function useStory() {
       stage.toggleAttribute("data-entered", entering);
       let active = sections[0];
 
-      for (const s of attention.open ? sections : intro) {
-        if (s.getBoundingClientRect().top <= line + 1) active = s;
+      for (const s of visible) {
+        const start = s.previousElementSibling?.matches("summary") ? s.previousElementSibling : s;
+
+        if (start.getBoundingClientRect().top <= line + 1) active = s;
       }
       const step = active.dataset.layer ?? "input";
       const rect = active.getBoundingClientRect();
@@ -150,6 +153,7 @@ function useStory() {
 
     // Hold the entire column so the adjacent paragraphs stay in place too.
     const measure = () => {
+      visible = sections.filter((s) => !s.closest("details:not([open])"));
       const top = mobile.matches ? figure.offsetHeight : 0;
       const center = top + (innerHeight - top) * 0.48;
 
@@ -160,6 +164,7 @@ function useStory() {
       };
 
       if (!attention.open) {
+        hold = 0;
         wrapper.style.removeProperty("--pin");
         prose.style.removeProperty("--pin");
         story.style.removeProperty("--hold");
@@ -193,36 +198,52 @@ function useStory() {
     stage.addEventListener("click", selectCalculation);
     story.addEventListener("click", select);
 
-    const onToggle = () => {
-      measure();
-      if (attention.open && attention.getBoundingClientRect().top >= 0) {
-        opening?.scrollIntoView({ block: "start" });
-        update();
-      }
+    // Scroll to the passage in document space, including any completed holds.
+    const showPassage = (section: HTMLElement) => {
+      const offset = section.getBoundingClientRect().top - prose.getBoundingClientRect().top;
+
+      const holds = [projection, rotation].filter(
+        (stop) => stop.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+
+      const margin = parseFloat(getComputedStyle(section).scrollMarginTop);
+
+      window.scrollBy(0, story.getBoundingClientRect().top + offset + holds.length * hold - margin);
+      update();
     };
 
-    attention.addEventListener("toggle", onToggle);
+    const onToggle = (event: Event) => {
+      const group = event.currentTarget as HTMLDetailsElement;
+      const opening = group.querySelector<HTMLElement>("[data-layer]");
 
-    // Opening the section adds scroll distance at the projection and rotation steps.
+      measure();
+      if (group.open && opening && group.getBoundingClientRect().top >= 0) showPassage(opening);
+    };
+
+    groups.forEach((group) => group.addEventListener("toggle", onToggle));
+
     const revealTarget = () => {
-      const target = attention.querySelector<HTMLElement>(":target");
-      if (target) attention.open = true;
+      const target = prose.querySelector<HTMLElement>("details :target");
+      const group = target?.closest("details");
+      if (!group || !target) return;
 
+      group.open = true;
       measure();
-      if (target) {
-        const section = target.id === "attention" ? opening : target;
 
-        section?.scrollIntoView({ block: "start" });
-        update();
-      }
+      const section =
+        target.closest<HTMLElement>("[data-layer]") ??
+        group.querySelector<HTMLElement>("[data-layer]");
+
+      if (section) showPassage(section);
     };
 
+    measure();
     window.addEventListener("hashchange", revealTarget);
     revealTarget();
 
     return () => {
       window.removeEventListener("hashchange", revealTarget);
-      attention.removeEventListener("toggle", onToggle);
+      groups.forEach((group) => group.removeEventListener("toggle", onToggle));
       observer.disconnect();
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", measure);
@@ -427,6 +448,7 @@ export default function Layers() {
     [country],
   );
 
+  const network = useMemo(() => mlp(model.residual), [model]);
   const x = model.input;
 
   useEffect(() => {
@@ -544,6 +566,9 @@ export default function Layers() {
             )}
             {averaging && <Sum before={x[last]} update={mix(x, averages[last])} />}
           </>
+        )}
+        {step.startsWith("mlp-") && (
+          <Mlp step={step} model={network} tokens={tokens} part={part} setHover={setHover} />
         )}
         {(step === "parts" || step === "stack") && (
           <Flow expanded={step === "parts"} x={x} tokens={tokens} />

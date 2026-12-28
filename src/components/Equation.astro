@@ -11,6 +11,10 @@ const { tex, matrix } = Astro.props;
 
 const math = renderToString(tex, {
   displayMode: true,
+  trust: (context) =>
+    context.command === "\\htmlClass" &&
+    ["input-matrix", "learned-weight", "value"].includes(context.class),
+  strict: (code) => (code === "htmlExtension" ? "ignore" : "warn"),
   output: matrix ? "htmlAndMathml" : "mathml",
 });
 ---

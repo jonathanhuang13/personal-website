@@ -92,3 +92,27 @@ export function attentionHead(input: number[][]) {
     residual,
   };
 }
+
+// A small, bias-free MLP with illustrative weights shared by every token.
+export const upWeights = [
+  [-0.6, 0.8, 0.4, -0.5, 0.7, 0.1],
+  [0.3, 0.2, -0.7, 0.6, 0.4, -0.9],
+  [0.5, -0.4, 0.2, 0.7, 0.6, -0.3],
+];
+export const downWeights = [
+  [0.3, -0.4, 0.5],
+  [0.6, -0.2, 0.3],
+  [-0.4, 0.7, 0.1],
+  [0.5, 0.2, -0.6],
+  [-0.3, 0.5, 0.8],
+  [0.1, -0.5, 0.2],
+];
+
+export function mlp(input: number[][]) {
+  const expanded = input.map((row) => mix(upWeights, row));
+  const active = expanded.map((row) => row.map((n) => Math.max(0, n)));
+  const update = active.map((row) => mix(downWeights, row));
+  const residual = input.map((row, i) => add(row, update[i]));
+
+  return { input, expanded, active, update, residual };
+}

@@ -2,6 +2,7 @@
   --blue: light-dark(#255eb0, #92bfff);
   --orange: light-dark(#a14c16, #ffc190);
   --green: light-dark(#277550, #86d9ad);
+  --gold: light-dark(#806300, #ebd47a);
   --purple: light-dark(#923778, #f4a6de);
   --indigo: light-dark(#474db6, #b1baff);
   --tone: var(--blue);
@@ -70,9 +71,10 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
 .layer-stage var sub {
   font-size: 0.7em;
 }
-.layer-stage .story section > var {
-  display: block;
-  text-align: center;
+@media (min-width: 760px) {
+  .layer-stage [data-layer="mean"] .equation {
+    font-size: min(2.55vw, 21px);
+  }
 }
 .updates span:last-child {
   --tone: var(--orange);
@@ -100,7 +102,7 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   position: sticky;
   top: var(--pin, auto);
 }
-.attention-section > summary {
+.layer-prose > details > summary {
   position: relative;
   display: flex;
   align-items: center;
@@ -110,10 +112,10 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   cursor: pointer;
   list-style: none;
 }
-.attention-section > summary::-webkit-details-marker {
+.layer-prose > details > summary::-webkit-details-marker {
   display: none;
 }
-.attention-section > summary::before {
+.layer-prose > details > summary::before {
   content: "";
   position: absolute;
   left: 0.2em;
@@ -123,10 +125,10 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(-45deg);
 }
-.attention-section[open] > summary::before {
+.layer-prose > details[open] > summary::before {
   transform: rotate(45deg);
 }
-.attention-section > section:last-child {
+.layer-prose > details[open]:not(:has(~ details[open])) > section:last-child {
   min-height: calc(100svh - var(--reading));
 }
 .layer-figure {

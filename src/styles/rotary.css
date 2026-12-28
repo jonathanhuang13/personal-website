@@ -77,7 +77,6 @@
   word-spacing: 0.25em;
 }
 .order-product output {
-  color: var(--green);
   font: 600 1.1em var(--font-mono);
 }
 .rotary {
@@ -140,9 +139,6 @@
   color: var(--color-interactive);
   text-decoration-style: solid;
 }
-.rope-product output {
-  color: var(--green);
-}
 @media (max-width: 759px) {
   .rotary {
     height: calc(var(--panel) - 6px);
@@ -175,7 +171,7 @@
 }
 #rope-rotation .display-matrix {
   margin-block: 0.8em;
-  font-size: min(1em, 1.22rem);
+  font-size: min(1em, 1.22rem, 2.14vw);
 }
 #rope-rotation .katex-display {
   margin: 0;

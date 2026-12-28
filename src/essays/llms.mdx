@@ -8,11 +8,24 @@ description:
 
 import { HeadDimension } from "../components/Dimensions";
 import { RootFour, ScoreFormula } from "../components/AttentionMap";
+import { ComfortCurve } from "../components/ActivationFunctions";
 import Equation from "../components/Equation.astro";
+
+export const UpWeight = () => (
+  <var className="learned-weight">
+    W<sub>up</sub>
+  </var>
+);
 
 export const QueryKeyProduct = () => (
   <var>
-    Q<sub>is</sub>&nbsp;·&nbsp;K<sub>France</sub>
+    <span className="query">
+      Q<sub>is</sub>
+    </span>
+    &nbsp;·&nbsp;
+    <span className="key">
+      K<sub>France</sub>
+    </span>
   </var>
 );
 
@@ -29,7 +42,7 @@ import {
 Suppose you type `The capital of France is` into a text box and press Enter. How
 would you write a program that responds with <code>Paris</code>? LLMs do this by
 training a series of weights. When run through the model, these weights allow it
-to predict the next word. kj
+to predict the next word.
 
 Before we dig into how LLMs work, though, it's worth understanding a simpler
 model for how you might predict the next word in a sentence.
@@ -368,10 +381,11 @@ the average of all five rows and add it to the last row.
 <section id="attention-matrix" data-layer="equal-weights">
 
 If we did this for every token, we'd get a 5
-{<span className="math-operator">×</span>} 5 matrix of **attention weights**.
-Each row tells us how much one token takes from each of the tokens across the
-columns. In our made up example, the `is` row takes 20% from each token while
-previous rows only take from the tokens that have appeared so far.
+{<span className="math-operator">×</span>} 5 matrix of
+{<strong className="attention-weights">attention weights</strong>}. Each row
+tells us how much one token takes from each of the tokens across the columns. In
+our made up example, the `is` row takes 20% from each token while previous rows
+only take from the tokens that have appeared so far.
 
 </section>
 <section data-layer="zero-weights">
@@ -434,15 +448,17 @@ matrices in the first place?
 <section id="query-key-weights" data-layer="projections">
 
 We get {<var className="query">Q</var>} and <var className="key">K</var> by
-multiplying the input Matrix <var> X </var> by two different weight matrices,
+multiplying the input Matrix <var className="input-matrix">X</var> by two
+different weight matrices,
 {<button data-part="query"><var>W<sub>Q</sub></var></button>} for query weights
 and {<button data-part="key"><var>W<sub>K</sub></var></button>} for key weights
 that the model learns during training.
 
-Because each row of <var> X </var> has 3 numbers (e.g. the embedding dimension
-is 3), each weight matrix needs 3 rows for matrix multiplication to be valid. We
-can then choose the number of columns for each weight matrix. This is the head
-dimension, and in this example, we chose a head dimension of 4.
+Because each row of <var className="input-matrix">X</var> has 3 numbers (e.g.
+the embedding dimension is 3), each weight matrix needs 3 rows for matrix
+multiplication to be valid. We can then choose the number of columns for each
+weight matrix. This is the head dimension, and in this example, we chose a head
+dimension of 4.
 
 </section>
 <section id="query-key-scores" data-layer="projection-scores">
@@ -542,8 +558,7 @@ relative to the others in the same row, the more attention it will receive.
 
 There's one problem with our score matrix. When we're calculating the
 representation of `capital`, we shouldn't know that
-
-<code data-place="">France</code> comes later in the sentence. After all, we
+{<code data-place="">France</code>} comes later in the sentence. After all, we
 might be using that representation to predict what comes next.
 
 To prevent this, we set the scores of all future tokens to negative infinity
@@ -575,8 +590,9 @@ exponentiate it, so future tokens receive no attention.
 </section>
 <section id="attention-weights" data-layer="attention-weights">
 
-We apply softmax to each row to get our **attention weights**. We'll use softmax
-again when we calculate the probability of the next token.
+We apply softmax to each row to get our
+{<strong className="attention-weights">attention weights</strong>}. We'll use
+softmax again when we calculate the probability of the next token.
 
 ```py
 def softmax(scores):
@@ -605,9 +621,12 @@ it to share with other tokens by introducing another learned matrix,
 {<button data-part="value-weight"><var>W<sub>V</sub></var></button>}, that
 determines what information each token makes available.
 
-<var className="value">
-  V = <span className="input-matrix">X</span>W<sub>V</sub>
-</var>
+<Equation
+  matrix
+  tex={String.raw`
+    \htmlClass{value}{V} = \htmlClass{input-matrix}{X}\htmlClass{value}{W_V}
+  `}
+/>
 
 The resulting vectors are called {<button data-part="value">values</button>}.
 
@@ -628,14 +647,17 @@ our example, it's 4, but it could be any number depending on the model's design.
 #### Putting it all together
 
 We now have everything we need to compute the final output. All we need to do
-now is convert our 5 x 4 head representation into a 5 x 3 output representation
-since our initial input was 5 x 3. To do so, we introduce one last learned
+now is convert our 5 × 4 head representation into a 5 × 3 output representation
+since our initial input was 5 × 3. To do so, we introduce one last learned
 matrix, {<button data-part="output-weight"><var>W<sub>O</sub></var></button>},
 and multiply the head representation by this matrix to get the final output:
 
-<var className="output">
-  Output = <span className="input-matrix">Head</span>W<sub>O</sub>
-</var>
+<Equation
+  matrix
+  tex={String.raw`
+    \mathit{Output} = \mathit{Head}\,\htmlClass{learned-weight}{W_O}
+  `}
+/>
 
 The full pseudocode for computing attention is shown below:
 
@@ -660,6 +682,165 @@ def attention(x):           # (5, 3)
 
 Since our input and output representations have the same dimensions, we can now
 add our {<button data-part="output">attention output</button>} to the
+{<button data-part="input">original input representation</button>}. This is the
+{<button data-part="stream">residual connection</button>} that allows the model
+to combine new information with the existing token representations.
+
+</section>
+</details>
+<details class="mlp-section">
+<summary><h3 id="mlp">Multilayer perceptron (MLP)</h3></summary>
+<section data-layer="mlp">
+
+After the attention mechanism, the next component in a transformer block is the
+multilayer perceptron (MLP).
+
+```py
+for layer in layers:
+    x = x + layer.attention(x)
+    x = x + layer.mlp(x)
+```
+
+</section>
+<section id="mlp-intro" data-layer="mlp-intro">
+
+The multilayer perceptron (MLP) is a fundamental building block of neural
+networks. It transforms the {<button data-part="input">input
+representation</button>} into a new output representation through a sequence of
+"hidden layers." Transformers commonly only have a single hidden layer in their
+MLPs, with activations written as
+
+<Equation
+  matrix
+  tex={String.raw`
+    h = \underbrace{\operatorname{ReLU}
+      \vphantom{W_{\mathrm{up}}}}
+      _{\text{activation function}}
+    \big(\underbrace{\htmlClass{input-matrix}{X}\vphantom{W_{\mathrm{up}}}}
+      _{\text{input}\vphantom{\text{weights}}}\,
+    \underbrace{\htmlClass{learned-weight}{W_{\mathrm{up}}}}
+      _{\text{weights}}\big)
+  `}
+/>
+
+</section>
+<section id="mlp-expansion" data-layer="mlp-expansion">
+
+#### Up projection
+
+The first step is to project the input into our hidden layer's space. We use a
+weight matrix for this projection,
+{<button data-part="up"><UpWeight /></button>}. This weight matrix has a hidden
+dimension of 6, meaning it maps the 3-dimensional input to a 6-dimensional
+hidden representation.
+
+Each hidden dimension, or column, can be thought of as a "neuron" in the hidden
+layer, and we can choose how many neurons we want by setting the hidden
+dimension accordingly.
+
+</section>
+<section data-layer="mlp-functions">
+
+#### Activation function
+
+After multiplying the input by the weight matrix, we then apply an activation
+function in order to introduce a non-linearity.
+
+<aside class="vocabulary-note">
+  A **linear transformation** is a function in which each output is a weighted
+  sum of the inputs. In matrix form,
+  <var>f(X) = XW</var>, where <var>W</var>
+  is a fixed matrix of weights. A **non-linearity**, in contrast, is a function
+  that cannot be written in this form.
+</aside>
+
+There are many reasons we want this non-linearity.
+
+<ul>
+<li>
+
+It allows the model to capture non-linear relationships in the data. For
+example, imagine we want to predict how comfortable someone will feel based on
+the temperature using the graph below
+
+<ComfortCurve />
+
+A linear transformation, which is what our weight matrix performs, cannot
+capture such non-linear relationships on its own.
+
+</li>
+<li>
+
+If we were to stack two linear layers without a non-linearity in between, we
+could replace them with a single linear layer. This is because matrix
+multiplication is associative - we can multiply the two weight matrices together
+first and apply the resulting matrix to any input.
+
+<Equation tex={String.raw`(XW_1)W_2 = X(W_1W_2)`} />
+
+</li>
+</ul>
+
+There are many activation functions we could choose from, such as the
+{<button data-part="relu">ReLU</button>} (Rectified Linear Unit),
+{<button data-part="sigmoid">sigmoid</button>} or
+{<button data-part="tanh">tanh</button>} functions. Each has their own
+properties and use cases. In our example, we will use the ReLU activation
+function, which outputs the input directly if it is positive. Otherwise, it
+outputs zero. Mathematically, it is defined as
+
+<Equation tex={String.raw`\operatorname{ReLU}(x) = \max(0,x)`} />
+
+</section>
+<section id="activations" data-layer="mlp-relu">
+
+With our chosen activation function, ReLU, we can now apply it to the result of
+our linear transformation. This gives us
+{<button data-part="active"><strong>activations</strong></button>} for each
+neuron in the hidden layer.
+
+<aside class="vocabulary-note">
+  When someone says that a neuron has **activated**, it means that the neuron
+  has produced a non-zero output after applying the ReLU activation function.
+  The strength of the activation corresponds to the magnitude of this output.
+  Each neuron in the hidden layer corresponds to one column of
+  <UpWeight />.
+</aside>
+
+</section>
+<section id="down-projection" data-layer="mlp-projection">
+
+#### Putting it all together
+
+Just like in the attention mechanism, we now want to add our projected
+activations back into the residual stream. To do so, we need to convert our
+activations from the hidden layer back to the original dimensionality of the
+residual stream. We can do this by introducing another learned matrix, often
+called the **down projection**
+({<button data-part="down"><var>W<sub>down</sub></var></button>}). In our case,
+the matrix has a shape of 6 {<span className="math-operator">×</span>} 3.
+
+<Equation
+  matrix
+  tex={String.raw`
+    \mathit{Output} = h\,\htmlClass{learned-weight}{W_{\mathrm{down}}}
+  `}
+/>
+
+The full pseudocode for this MLP block can be summarized as follows.
+
+```py
+def mlp(X):              # (5, 3)
+    h = ReLU(X @ W_up)   # (5, 6)
+    output = h @ W_down  # (5, 3)
+    return output
+```
+
+</section>
+<section id="residual-connection" data-layer="mlp-summary">
+
+Since our input and output representations have the same dimensions, we can now
+add our {<button data-part="output">output</button>} to the
 {<button data-part="input">original input representation</button>}. This is the
 {<button data-part="stream">residual connection</button>} that allows the model
 to combine new information with the existing token representations.

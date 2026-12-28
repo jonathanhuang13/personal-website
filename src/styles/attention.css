@@ -249,9 +249,6 @@
 .intro-equation .equation-operator {
   margin-inline: 0.55em;
 }
-.intro-equation strong {
-  color: var(--green);
-}
 .score-caption {
   max-width: 43ch;
   padding-top: var(--gap);
@@ -411,8 +408,8 @@
 }
 .score-matrix button[data-lit="true"],
 .score-matrix[data-averaging="true"] button:is(:hover, :focus-visible, :active) {
-  background: color-mix(in srgb, var(--green) 17%, transparent);
-  color: var(--green);
+  background: color-mix(in srgb, var(--color-ink) 15%, transparent);
+  color: var(--color-ink);
 }
 .score-matrix td:first-of-type,
 .score-matrix td:last-child {
@@ -463,15 +460,12 @@
   font-size: min(3.6cqw, 18px);
   min-height: 3em;
 }
-.score-detail strong {
-  color: var(--green);
-}
 .score-matrix [data-masked="true"] button:not([data-lit="true"]) {
   color: var(--color-muted);
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .score-matrix [data-emphasis="true"] td {
-  background-color: color-mix(in srgb, var(--green) 8%, transparent);
+  background-color: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
   .score-matrix button {
@@ -570,16 +564,20 @@
   justify-content: center;
   align-items: start;
   --digit-size: min(2.48cqw, 14px);
-  --label-height: 1.9em;
+  --label-height: 1.55em;
   --slot-height: calc(5 * var(--cell) + 0.8 * var(--digit-size));
   --operator-size: min(5cqw, 28px);
+}
+.weight-equations .matrix-equation,
+.output-equation .matrix-equation {
+  margin-top: var(--gap);
 }
 .weight-equations[data-sum="true"] .matrix-equation {
   --digit-size: min(2.12cqw, 12px);
 }
 .matrix-operator {
   display: grid;
-  grid-template-rows: var(--label-height) var(--slot-height);
+  height: var(--slot-height);
   align-items: center;
   width: min(5.8cqw, 33px);
 }
@@ -611,8 +609,9 @@
   --tone: var(--green);
   color: var(--green);
 }
-.score-values {
-  --tone: var(--green);
+.layer-stage :is(.score-values, .mix, [data-part="mix"], .output, [data-part="output"]) {
+  --tone: var(--color-ink);
+  color: var(--tone);
 }
 .matrix-slot {
   display: grid;
@@ -647,7 +646,7 @@
 }
 .equation-matrix .flow-shape {
   font-size: 0.86em;
-  margin-top: 0.25em;
+  margin-top: 0;
 }
 .projection-toggle {
   margin-top: calc(3 * var(--gap));
@@ -745,7 +744,7 @@
   }
 }
 .layer-stage :is(.value, [data-part="value"], [data-part="value-weight"]) {
-  --tone: var(--orange);
+  --tone: var(--gold);
   color: var(--tone);
 }
 .layer-stage[data-focus="value"] [data-part="value"] {
@@ -873,12 +872,16 @@
   }
 }
 
-.layer-stage :is(.output, [data-part="output"], [data-part="output-weight"]) {
+.layer-stage
+  :is(
+    .learned-weight,
+    [data-part="output-weight"],
+    [data-part="up"],
+    [data-part="down"],
+    .attention-weights,
+    [data-part="weights"]
+  ) {
   --tone: var(--blue);
-  color: var(--tone);
-}
-.layer-stage :is(.mix, [data-part="mix"]) {
-  --tone: light-dark(#8e5a04, #eaca76);
   color: var(--tone);
 }
 .layer-stage[data-focus="output"] [data-part="output"] {
@@ -969,15 +972,13 @@
   grid-column: 1 / -1;
   border-radius: 5px;
 }
-.head-mix .flow-shape {
-  color: light-dark(#8e5a04, #eaca76);
-}
 .attention-output:not(.residual-view) :is(.head-projection, .score-path) {
   opacity: 0.58;
   filter: grayscale(1);
 }
 .output-equation {
   width: 100%;
+  font-size: var(--formula-size);
 }
 .output-equation .matrix-equation {
   font-size: calc(1.16 * var(--formula-size));
@@ -986,10 +987,10 @@
 .output-equation .intro-equation {
   font-size: min(2.22cqw, 12px);
 }
-.output-equation [data-token] {
+.equation-matrix [data-token] {
   position: relative;
 }
-.output-equation [data-token]::before {
+.equation-matrix [data-token]::before {
   content: attr(data-token);
   white-space: nowrap;
   position: absolute;
@@ -1010,18 +1011,21 @@
     animation: country-in 260ms ease-out both;
   }
 }
+@media (max-width: 759px), (max-height: 820px) {
+  .attention-output :is(.projection-input, .input-preview button) {
+    flex-direction: row;
+  }
+}
 @media (max-width: 759px) {
   .attention-output {
     --formula-size: min(3.23cqw, 1.4svh, 12px);
     --gap: clamp(1.6px, 0.38svh, 3.5px);
-    --cell: clamp(10px, 1.78svh, 16px);
-  }
-  .attention-output :is(.projection-input, .input-preview button) {
-    flex-direction: row;
+    --cell: clamp(10px, 1.55svh, 16px);
   }
 
+  .attention-output:not(.residual-view) .projection-input .dimension-tip button,
   .head-flow .dimension-tip button {
-    min-height: 16px;
+    min-height: 14px;
   }
   .output-equation .matrix-equation {
     --label-height: 1.5em;
@@ -1062,9 +1066,9 @@
   gap: 0.35em;
   min-height: 1.35em;
 }
-.layer-stage [data-part="weights"],
-.head-product .attention-weights {
-  --tone: var(--color-ink);
+.score-matrix[data-weights="true"] td {
+  color: var(--blue);
+  --edge: var(--blue);
 }
 .layer-stage[data-focus="mix"] [data-part="mix"] {
   text-decoration-style: solid;
@@ -1073,7 +1077,7 @@
   --digit-size: min(2.02cqw, 11.3px);
   padding-inline-start: calc(4.6 * var(--digit-size));
 }
-.head-product [data-token]:has([data-lit="true"])::before {
+.equation-matrix [data-token]:has([data-lit="true"])::before {
   color: var(--tone);
 }
 .head-product .intro-equation {
