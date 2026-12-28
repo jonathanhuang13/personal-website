@@ -254,3 +254,48 @@
     transition: opacity 150ms;
   }
 }
+.layer-stage [data-part="neuron"] {
+  --tone: var(--color-ink);
+}
+.layer-stage[data-focus="neuron"] .story [data-part="neuron"] {
+  text-decoration-style: solid;
+}
+.mlp-equation[data-neuron="true"] {
+  --digit-size: min(2.07cqw, 11px);
+}
+.mlp-equation[data-neuron="true"] .learned-weight .matrix-slot span {
+  width: 4.35ch;
+}
+.mlp-equation[data-neuron="true"] .mlp-active button {
+  width: 4.25ch;
+  text-align: center;
+  padding: 0;
+}
+.mlp-equation[data-neuron="true"] .mlp-active button[data-lit="true"],
+.neuron-legend span:first-child {
+  --tone: var(--orange);
+}
+.mlp-equation[data-neuron="true"] [data-lit="true"],
+.neuron-legend span::before {
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.mlp-equation[data-neuron="true"] + .mlp-caption {
+  width: 100%;
+  font-size: min(3.15cqw, 1.8svh, 15px);
+}
+.neuron-legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1em;
+  margin-top: var(--gap);
+  font-size: 0.93em;
+}
+.neuron-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  border-radius: 2px;
+  margin-right: 0.35em;
+  vertical-align: -0.05em;
+}

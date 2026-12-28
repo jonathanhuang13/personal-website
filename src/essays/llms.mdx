@@ -11,6 +11,10 @@ import { RootFour, ScoreFormula } from "../components/AttentionMap";
 import { ComfortCurve } from "../components/ActivationFunctions";
 import Equation from "../components/Equation.astro";
 
+export const NeuronActivated = () => (
+  <button data-part="neuron">neuron has activated</button>
+);
+
 export const UpWeight = () => (
   <var className="learned-weight">
     W<sub>up</sub>
@@ -799,12 +803,14 @@ our linear transformation. This gives us
 {<button data-part="active"><strong>activations</strong></button>} for each
 neuron in the hidden layer.
 
+</section>
+<section id="neuron-activation" data-layer="mlp-neuron">
+
 <aside class="vocabulary-note">
-  When someone says that a neuron has **activated**, it means that the neuron
-  has produced a non-zero output after applying the ReLU activation function.
-  The strength of the activation corresponds to the magnitude of this output.
-  Each neuron in the hidden layer corresponds to one column of
-  <UpWeight />.
+  When someone says that a <NeuronActivated />, it means that a neuron (e.g. one
+  column of <UpWeight />) of the hidden layer has produced a non-zero output
+  after applying the ReLU activation function. The strength of the activation
+  corresponds to the magnitude of this output.
 </aside>
 
 </section>

@@ -187,15 +187,20 @@ export default function Mlp({
   if (step === "mlp-functions") return <ActivationFunctions part={part} setHover={setHover} />;
 
   const relu = step === "mlp-relu";
+  const neuron = step === "mlp-neuron";
+  const activation = relu || neuron;
   const projection = step === "mlp-projection";
   const source = projection ? model.active : input;
   const weights = projection ? downWeights : upWeights;
   const product = projection ? model.update : model.expanded;
-  const result = relu ? model.active : product;
+  const result = activation ? model.active : product;
   const sourceTone = projection ? "mlp-active" : "input-matrix";
   const resultTone = projection ? "output" : "mlp-hidden";
   const column = projection ? "output" : "hidden";
-  const { i, j } = preview?.step === step ? preview : { i: selected.row, j: selected[column] };
+  const example = neuron && part === "neuron" ? { i: 3, j: 1 } : undefined;
+
+  const { i, j } =
+    preview?.step === step ? preview : (example ?? { i: selected.row, j: selected[column] });
 
   const productName = projection ? "Output" : "Pre-activation";
 
@@ -227,6 +232,7 @@ export default function Mlp({
         label={projection ? down : up}
         tone="learned-weight"
         values={weights}
+        formatValue={neuron ? (n) => String(n).replace("-", "−") : undefined}
         column={j}
         rowLabel={projection ? hidden : embedding}
         columnLabel={projection ? embedding : hidden}
@@ -239,11 +245,11 @@ export default function Mlp({
 
   const resultMatrix = (
     <EquationMatrix
-      label={relu ? "h" : productLabel}
-      tone={relu ? "mlp-active" : resultTone}
+      label={activation ? "h" : productLabel}
+      tone={activation ? "mlp-active" : resultTone}
       values={result}
       columnLabel={projection ? embedding : hidden}
-      highlighted={relu && part === "active"}
+      highlighted={activation && part === "active"}
       row={i}
       column={j}
       inspect={(position) => {
@@ -252,7 +258,11 @@ export default function Mlp({
       }}
       select={(position) => setSelected({ ...selected, row: position.i, [column]: position.j })}
       describe={({ i, j }) =>
-        (relu ? "Activation" : productName) + " for " + tokens[i] + ", component " + (j + 1)
+        (activation ? "Activation" : productName) +
+        " for " +
+        tokens[i] +
+        (neuron ? ", neuron " : ", component ") +
+        (j + 1)
       }
     />
   );
@@ -261,12 +271,12 @@ export default function Mlp({
     <div
       className="attention-map mlp-view"
       role="group"
-      aria-label={relu ? "ReLU activation" : productName + " calculation"}
+      aria-label={activation ? "ReLU activation" : productName + " calculation"}
     >
       <Input input={input} tokens={tokens} selected={i} />
       <div className="head-line" />
       <div className="mlp-formula">
-        {relu || projection ? (
+        {activation || projection ? (
           <HiddenFormula />
         ) : (
           <var>
@@ -285,26 +295,47 @@ export default function Mlp({
           </>
         )}
       </div>
-      <div className="matrix-equation mlp-equation" data-down={projection}>
+      <div className="matrix-equation mlp-equation" data-down={projection} data-neuron={neuron}>
         {resultMatrix}
         <MatrixEquals />
-        {relu && (
+        {activation && (
           <span className="mlp-function">
             <span>ReLU</span>
           </span>
         )}
-        {relu && <span className="mlp-paren" aria-hidden="true" />}
+        {activation && <span className="mlp-paren" aria-hidden="true" />}
         {operands}
-        {relu && <span className="mlp-paren" aria-hidden="true" />}
+        {activation && <span className="mlp-paren" aria-hidden="true" />}
       </div>
       <div className="mlp-caption">
-        {relu ? (
+        {neuron && (
+          <>
+            <div>
+              Neuron {j + 1} in <var>{up}</var> {result[i][j] > 0 ? "did" : "did not"} activate for
+              token {i + 1} since{" "}
+              <span className="mlp-term">
+                <var>
+                  h
+                  <sub>
+                    {i + 1},{j + 1}
+                  </sub>
+                </var>{" "}
+                = <strong>{format(result[i][j])}</strong>.
+              </span>
+            </div>
+            <div className="neuron-legend">
+              <span>Activation</span>
+              <span>Neuron</span>
+            </div>
+          </>
+        )}
+        {relu && (
           <div>
-            ReLU(
-            <span className="mlp-hidden">{format(product[i][j])}</span>) ={" "}
+            ReLU(<span className="mlp-hidden">{format(product[i][j])}</span>) ={" "}
             <strong className="mlp-active">{format(result[i][j])}</strong>
           </div>
-        ) : (
+        )}
+        {!activation && (
           <>
             {source[i].map((n, k) => (
               <span className="mlp-term" key={k}>
