@@ -1,0 +1,687 @@
+.layer-stage #final-hidden-representation {
+  padding-top: 2rem;
+}
+.prediction [data-highlighted="true"]:not(.bracket) {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  border-radius: 5px;
+}
+.layer-stage .story [data-part="unembed"] {
+  --tone: var(--blue);
+}
+.layer-stage .story :is([data-part="logits"], [data-part="normalize"]) {
+  --tone: var(--color-ink);
+}
+.layer-stage .story :is([data-part="last-row"], [data-part="probabilities"], [data-part="paris"]) {
+  --tone: var(--color-interactive);
+}
+.layer-stage[data-focus="logits"] .story [data-part="logits"],
+.layer-stage[data-focus="probabilities"] .story [data-part="probabilities"] {
+  text-decoration-style: solid;
+}
+.prediction {
+  --row-height: calc(var(--panel) * 0.043);
+  --gap: calc(var(--panel) * 0.014);
+  --wash: color-mix(in srgb, var(--color-interactive) 10%, transparent);
+  width: 100cqw;
+  display: grid;
+  justify-items: center;
+  gap: var(--gap);
+  font-size: min(3.8cqw, calc(var(--panel) * 0.042), 19px);
+  line-height: 1.25;
+}
+@media (min-width: 760px) {
+  .layer-figure:has(.unembedding) {
+    --panel: min(94svh, clamp(540px, 42vw, 610px));
+  }
+}
+.unembedding {
+  height: var(--panel);
+  grid-template-rows: var(--diagram-height) auto minmax(0, 1fr) 2.65em;
+  padding-block: calc(var(--panel) * 0.013);
+  --diagram-height: calc(var(--panel) * 0.38);
+  --gap: calc(var(--panel) * 0.011);
+  font-size: min(3.7cqw, calc(var(--panel) * 0.04), 18px);
+}
+.unembedding .layer-flow {
+  --panel: var(--diagram-height);
+  --flow-width: min(74cqw, calc(var(--panel) * 1.7));
+  --compact-height: calc(var(--panel) * 0.13);
+  --head: 0.4em;
+  --stroke: 1px;
+  font-size: calc(var(--panel) * 0.058);
+  transform: translateX(15%);
+}
+.unembedding .layer-chain .matrix-grid span {
+  border-radius: 0;
+}
+.unembedding .stream-caption {
+  position: absolute;
+  bottom: calc(100% + 0.4em);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.unembedding .stream-branch {
+  height: 100%;
+}
+.unembedding .layer-boundary {
+  --offset: 0.43em;
+  --outline: #909090;
+  background: black;
+  color: white;
+  border-color: var(--outline);
+  border-radius: 0.3em;
+  box-shadow:
+    var(--offset) var(--offset) 0 -1px black,
+    var(--offset) var(--offset) 0 var(--outline),
+    calc(2 * var(--offset)) calc(2 * var(--offset)) 0 -1px black,
+    calc(2 * var(--offset)) calc(2 * var(--offset)) 0 var(--outline);
+}
+.unembedding .stream-state .dimension-tip button,
+.unembedding .stream-start .dimension-tip button {
+  min-width: 1.3em;
+  min-height: 1.3em;
+}
+.unembedding .prediction-operation::before {
+  content: "";
+  display: block;
+  margin: 0 auto 0.25em;
+  width: 1px;
+  height: 0.6em;
+  background: var(--color-muted);
+}
+.unembedding .matrix-equation {
+  --digit-size: min(1.37cqw, 14px);
+  --header: calc(5.6 * var(--digit-size));
+  --row-height: var(--cell);
+  --cell: min(3.7cqw, calc(var(--panel) * 0.034));
+  align-self: center;
+  font-size: 0.91em;
+}
+.unembedding .matrix-slot span {
+  width: 4.25ch;
+  white-space: nowrap;
+}
+.prediction table[data-anchor] {
+  transform-origin: top left;
+  position: relative;
+  z-index: 1;
+}
+.unembedding .matrix-equation > :not(.vocab-matrix) {
+  margin-top: var(--header);
+}
+.unembedding .vocab-matrix {
+  --labels: calc(6 * var(--digit-size));
+  width: calc(33 * var(--digit-size));
+  flex-shrink: 0;
+}
+.unembedding .vocab-matrix table {
+  font-size: var(--digit-size);
+}
+.unembedding .vocab-matrix thead tr {
+  height: var(--header);
+}
+.unembedding .vocab-matrix th:first-child {
+  width: var(--labels);
+  padding: 0;
+}
+.unembedding .vocab-matrix td {
+  font-size: var(--digit-size);
+}
+.prediction .vocab-matrix:not([data-kind="goal"]) tbody tr {
+  border: 0;
+}
+.prediction .vocab-matrix:not([data-kind="goal"]) tbody {
+  position: relative;
+}
+.prediction .vocab-matrix:not([data-kind="goal"]) tbody::before,
+.prediction .vocab-matrix:not([data-kind="goal"]) tbody::after {
+  content: "";
+  position: absolute;
+  inset: -0.25em auto -0.25em calc(var(--labels) - 0.4em);
+  width: 0.55em;
+  border-block: 1px solid;
+  border-left: 1px solid;
+  pointer-events: none;
+}
+.prediction .vocab-matrix:not([data-kind="goal"]) tbody::after {
+  left: auto;
+  right: -0.4em;
+  transform: scaleX(-1);
+}
+/* The two operations share the same stack, formula and calculation area. */
+.unembedding .softmax-equation {
+  --digit-size: clamp(1.14cqw, 1.58cqw - 2px, 1.32cqw);
+  --header: 7.67cqw;
+}
+.softmax-equation .vocab-matrix[data-kind="probabilities"] {
+  width: calc(37 * var(--digit-size));
+}
+.softmax-equation .vocab-matrix[data-kind="logits"] {
+  --labels: 0px;
+  width: calc(27 * var(--digit-size));
+  margin: var(--header) 0 0 0.7em;
+}
+.softmax-equation [data-kind="logits"] :is(thead, th) {
+  display: none;
+}
+.softmax-equation .mlp-function {
+  margin-right: 0.25em;
+  white-space: nowrap;
+  font-size: 0.83em;
+}
+.softmax-equation .mlp-paren {
+  width: min(1.45cqw, 8px);
+}
+.softmax-equation .mlp-paren:last-child {
+  margin-left: 0.7em;
+}
+.logit-caption {
+  display: grid;
+  justify-items: center;
+  margin: calc(0.8 * var(--digit-size)) 0 0 var(--labels);
+}
+.logit-caption var {
+  line-height: 1.55;
+  font-size: inherit;
+}
+.unembedding .matrix-equation .flow-shape {
+  font-size: 0.88em;
+}
+.unembedding .matrix-equation .dimension-tip button {
+  min-width: 1.2em;
+}
+.unembedding .prediction-caption {
+  min-height: 3.25em;
+  font-size: 0.8em;
+}
+@media (max-width: 759px) {
+  .unembedding {
+    --diagram-height: calc(var(--panel) * 0.34);
+  }
+}
+/* Wrap the equation at the equals sign when 27 columns become too small. */
+@container (max-width: 450px) {
+  .unembedding {
+    grid-template-rows: var(--diagram-height) minmax(0, 1fr) 2.65em;
+    --diagram-height: calc(var(--panel) * 0.28);
+    --gap: calc(var(--panel) * 0.008);
+  }
+  .unembedding .layer-flow {
+    font-size: calc(var(--panel) * 0.074);
+    grid-template-rows: 1.55em 1fr calc(10.5% + 2em + var(--head));
+  }
+  .unembedding .layer-boundary {
+    --offset: 0.4em;
+    translate: 0 -0.35em;
+  }
+  .unembedding .read-path {
+    top: 9%;
+    height: calc(41% - var(--compact-height) / 2 - var(--head) * 0.5 - 0.35em - 1px);
+  }
+  .unembedding .write-path {
+    bottom: 12%;
+    height: calc(38% - var(--compact-height) / 2);
+  }
+  .unembedding .add-node {
+    top: 88%;
+  }
+  .unembedding .stream-rail > .stream-state {
+    top: 88%;
+  }
+  .unembedding .layer-chain :is(.flow-shape, .write-path span) {
+    display: none;
+  }
+  .unembedding .prediction-operation {
+    display: none;
+  }
+  .unembedding .matrix-equation {
+    --digit-size: min(2.7cqw, calc(var(--panel) * 0.025));
+    --header: calc(5 * var(--digit-size));
+    --cell: calc(var(--panel) * 0.026);
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+    font-size: 0.85em;
+  }
+  .unembedding .softmax-equation {
+    grid-template-columns: 1fr;
+  }
+  .softmax-equation .matrix-operator,
+  .softmax-equation .mlp-paren {
+    display: none;
+  }
+  .softmax-equation .vocab-matrix[data-kind="logits"] {
+    grid-row: 1;
+    margin: 0 0 0 calc(6 * var(--digit-size));
+  }
+  .softmax-equation .mlp-function {
+    grid-row: 2;
+    margin: 0 0 0 calc(6 * var(--digit-size));
+    display: flex;
+    gap: 0.25em;
+    height: 1.2em;
+    font-size: 1.1em;
+  }
+  .softmax-equation .mlp-function::before {
+    content: "↓";
+  }
+  .softmax-equation .vocab-matrix[data-kind="probabilities"] {
+    width: calc(33 * var(--digit-size));
+  }
+  .softmax-equation .vocab-matrix[data-kind="probabilities"] td {
+    font-size: calc(0.88 * var(--digit-size));
+  }
+  .unembedding .matrix-operator,
+  .unembedding .vocab-matrix {
+    grid-column: 1 / -1;
+  }
+  .unembedding .matrix-equation > :not(.vocab-matrix) {
+    margin-top: 0;
+  }
+  .unembedding .logit-caption {
+    display: flex;
+    justify-content: center;
+    gap: 0.25em;
+  }
+  .unembedding .matrix-operator {
+    height: 1.15em;
+    --operator-size: 1.25em;
+  }
+  .unembedding .equation-matrix {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+  }
+  .unembedding .matrix-slot {
+    grid-column: 1 / -1;
+  }
+  .unembedding .matrix-equation .equation-matrix > var {
+    justify-self: end;
+    margin-right: 0.25em;
+  }
+  .unembedding .matrix-equation .flow-shape {
+    justify-self: start;
+  }
+}
+.layer-stage[data-focus="last-row"] .prediction [data-kind="probabilities"] tbody tr:last-child {
+  background: color-mix(in srgb, var(--color-interactive) 20%, transparent);
+}
+.layer-stage[data-focus="paris"] .prediction mark {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 2px;
+}
+.prediction-source,
+.vocab-matrix {
+  width: 100%;
+  min-width: 0;
+}
+.prediction-source .matrix-equation {
+  --digit-size: min(2.6cqw, 14px);
+  --cell: var(--row-height);
+}
+.prediction .prediction-label {
+  font-size: 0.96em;
+  margin-bottom: 0.25em;
+}
+.prediction .flow-shape {
+  font-size: 0.9em;
+}
+.prediction .dimension-tip button {
+  min-height: 1.3em;
+}
+.prediction-operation {
+  padding-inline: 0.4em;
+}
+.prediction-operation var {
+  font-size: 1em;
+}
+.prediction table {
+  width: 100%;
+  table-layout: fixed;
+  font: min(2.48cqw, calc(var(--panel) * 0.029), 13px)/1 var(--font-mono);
+}
+.prediction th {
+  font-weight: normal;
+}
+.prediction th:first-child {
+  width: 14%;
+  text-align: left;
+  padding-left: 0.25em;
+}
+.prediction thead th {
+  vertical-align: bottom;
+  padding-bottom: 0.45em;
+}
+.prediction thead span {
+  display: block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  margin: auto;
+}
+.prediction tr {
+  height: var(--row-height);
+}
+.prediction tbody tr {
+  border-block: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.prediction td {
+  font:
+    min(2.58cqw, 14px)/1 "Times New Roman",
+    serif;
+  white-space: nowrap;
+}
+.prediction td button {
+  display: block;
+  width: 100%;
+  height: var(--row-height);
+  border-radius: 3px;
+}
+/* Align the token rows and captions, leaving room for the vocabulary headers. */
+.prediction[data-step="prediction-goal"] {
+  --row-height: min(5.3cqw, 28px);
+  --token-width: min(13cqw, 92px);
+  --caption-gap: min(2.6cqw, 14px);
+  grid-template-columns: 37% 10% 1fr;
+  grid-template-rows: auto auto auto;
+  gap: 0;
+}
+.goal-arrow {
+  grid-area: 2 / 2;
+  align-self: end;
+  display: grid;
+  place-items: center;
+  height: calc(5 * var(--row-height));
+  font:
+    min(6cqw, 32px)/1 "Times New Roman",
+    serif;
+}
+[data-step="prediction-goal"] > div {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  align-items: end;
+}
+[data-step="prediction-goal"] .prediction-source {
+  padding-left: var(--token-width);
+}
+[data-step="prediction-goal"] .prediction-label {
+  margin: 0 0 min(4cqw, 22px);
+  white-space: nowrap;
+}
+[data-step="prediction-goal"] .matrix-equation {
+  grid-row: 2 / -1;
+  --digit-size: min(2.55cqw, 18px);
+}
+[data-step="prediction-goal"] .matrix-slot {
+  height: calc(5 * var(--cell));
+  margin-bottom: var(--caption-gap);
+}
+[data-step="prediction-goal"] .matrix-slot .bracket {
+  padding-block: 0;
+}
+[data-kind="goal"] table {
+  font-size: min(2.25cqw, 16px);
+}
+[data-kind="goal"] th:first-child {
+  width: var(--token-width);
+}
+[data-kind="goal"] .prediction-label,
+.goal-caption {
+  margin-left: var(--token-width);
+}
+.goal-caption {
+  margin-top: var(--caption-gap);
+  display: grid;
+  justify-items: center;
+}
+.goal-caption > span:first-child {
+  line-height: 1.55;
+}
+.prediction [data-kind="goal"] td {
+  color: var(--color-muted);
+}
+.prediction tr[data-lit="true"] {
+  background: var(--wash);
+}
+.prediction th[data-lit="true"],
+.prediction [data-lit="true"] > th {
+  color: var(--color-interactive);
+}
+.prediction td[data-lit="true"],
+.prediction mark {
+  color: var(--color-paper);
+  background: var(--color-interactive);
+  border-radius: 3px;
+}
+.prediction mark {
+  padding: 0.14em 0.3em;
+}
+.prediction-caption {
+  min-height: 3em;
+  font-size: 0.84em;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.prediction-caption > div:first-child {
+  font-size: 1.14em;
+}
+.prediction-caption > div + div {
+  color: var(--color-muted);
+}
+.prediction [data-kind="logits"] {
+  position: relative;
+  z-index: 1;
+}
+.prediction sub {
+  font-style: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prediction :is(.vocab-matrix, .prediction-operation) {
+    transition: background-color 140ms;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-previous-mode="prediction-goal"] .unembedding .vocab-matrix td button {
+    animation: fill-logit 320ms ease-out;
+  }
+  [data-previous-mode="prediction-goal"] .unembedding .vocab-matrix td {
+    position: relative;
+  }
+  [data-previous-mode="prediction-goal"] .unembedding .vocab-matrix td::after {
+    content: "–";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    opacity: 0;
+    animation: fill-logit 180ms ease-in reverse;
+  }
+  [data-previous-mode="prediction-logits"] .softmax-equation > :not([data-kind="logits"]),
+  [data-previous-mode="prediction-softmax"]
+    .unembedding[data-step="prediction-logits"]
+    .matrix-equation
+    > :not(.vocab-matrix) {
+    animation: reveal-operation 180ms ease-out 220ms backwards;
+  }
+  @keyframes reveal-operation {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fill-logit {
+    0%,
+    30% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+}
+
+.unembedding .probability-detail {
+  --digit-size: min(2.3cqw, calc(var(--panel) * 0.017), 13.5px);
+  --cell: calc(var(--panel) * 0.024);
+  --header: calc(5.6 * var(--digit-size));
+  display: flex;
+}
+.probability-detail .vocab-matrix {
+  width: calc(38 * var(--digit-size));
+}
+
+@media (min-width: 760px) {
+  .layer-figure:has([data-summary="true"]) {
+    --panel: min(94svh, 960px);
+  }
+}
+.unembedding[data-summary="true"] {
+  --diagram-height: calc(var(--panel) * 0.52);
+  --gap: calc(var(--panel) * 0.008);
+  grid-template-rows: var(--diagram-height) auto minmax(0, 1fr) 2.65em;
+  font-size: min(3.7cqw, calc(var(--panel) * 0.024), 20px);
+}
+[data-summary="true"] .layer-flow {
+  --flow-width: min(84cqw, 520px);
+  grid-template-rows: 3.2em 1fr 3.6em;
+  --rail: 42%;
+  --branch-width: 30%;
+  --compact-height: 62%;
+  font-size: min(3.15cqw, calc(var(--panel) * 0.035), 18px);
+  transform: translateX(8%);
+}
+[data-summary="true"] .stream-branch {
+  height: calc(100% / 3);
+}
+[data-summary="true"] .read-path {
+  top: 6%;
+  height: calc(11% - var(--head) * 0.5 - 1px);
+}
+[data-summary="true"] .write-path {
+  bottom: 14%;
+  height: 7%;
+}
+.summary-hidden {
+  position: relative;
+  left: var(--rail);
+  transform: translateX(-50%);
+  align-self: end;
+  white-space: nowrap;
+}
+@media (min-width: 760px) {
+  [data-summary="true"] .stream-rail::before,
+  [data-summary="true"] .stream-rail::after {
+    bottom: -1.2em;
+  }
+}
+[data-summary="true"] :is(.stream-state, .add-node) {
+  top: 86%;
+}
+.summary-layer {
+  position: relative;
+  top: -2%;
+  left: 46%;
+  width: 52%;
+  height: var(--compact-height);
+  display: grid;
+  justify-items: center;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  line-height: 1;
+}
+.summary-layer .updates {
+  top: 7%;
+  height: 79%;
+  width: 56%;
+  font-size: 0.88em;
+}
+.summary-layer > span {
+  position: absolute;
+  bottom: 0;
+  right: 0.6em;
+  padding-inline: 0.35em;
+  background: var(--color-paper);
+  transform: translateY(50%);
+  font-size: 0.74em;
+}
+[data-summary="true"] .prediction-operation {
+  position: relative;
+  display: block;
+  --head: 0.32em;
+  --stroke: 1px;
+}
+[data-summary="true"] .prediction-operation::before {
+  display: none;
+}
+.prediction-operation .flow-arrow {
+  height: 0.56em;
+  margin: 0.08em auto 0.35em;
+}
+.prediction-operation .flow-arrow:last-child {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0.1em 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .summary-layer {
+    animation: country-in 320ms ease-out;
+  }
+}
+@media (max-width: 759px) {
+  .unembedding[data-summary="true"] {
+    --diagram-height: calc(var(--panel) * 0.54);
+  }
+  [data-summary="true"] .prediction-operation {
+    display: flex;
+    align-items: center;
+  }
+  .prediction-operation .flow-arrow:first-child {
+    display: none;
+  }
+  .prediction-operation .flow-arrow {
+    transform: rotate(-90deg);
+    margin: 0 0.8em;
+  }
+  .summary-layer .updates {
+    top: 7%;
+    height: 72%;
+    width: 85%;
+    grid-template-rows: 1fr;
+    grid-template-columns: 1.4fr 1.65em 1fr;
+    align-items: center;
+    --head: 0.45em;
+  }
+  .summary-layer .updates span {
+    height: 100%;
+    font-size: 1em;
+  }
+  .summary-layer .updates .flow-arrow {
+    height: 0.95em;
+    transform: rotate(-90deg);
+    margin: 0;
+  }
+  .summary-layer > span {
+    font-size: 0.75em;
+    white-space: nowrap;
+  }
+  [data-summary="true"] .add-node {
+    font-size: 0.78em;
+  }
+  [data-summary="true"] .layer-flow {
+    font-size: min(3.4cqw, calc(var(--panel) * 0.046));
+    grid-template-rows: 1.55em 1fr 2.4em;
+  }
+  [data-summary="true"] .layer-chain .flow-shape {
+    display: none;
+  }
+  .unembedding .probability-detail {
+    --digit-size: min(2.45cqw, calc(var(--panel) * 0.021));
+    --cell: calc(var(--panel) * 0.031);
+  }
+}

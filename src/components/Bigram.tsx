@@ -384,7 +384,7 @@ function prediction(step: string, frame: number, result: string) {
 
   const { pass, line } = trace[frame];
 
-  const tokens = line === 0 ? prompt.slice(0, 3) : prompt.concat(choices.slice(0, pass));
+  const tokens = prompt.concat(choices.slice(0, pass));
   const current = tokens.at(-1);
   const next = line >= 5 ? choices[pass] : undefined;
 
@@ -414,16 +414,17 @@ export default function Bigram() {
         sentence &&
         createPortal(
           <>
-            {tokens.map((token, i) => (
-              <span key={i}>
-                {i > 0 && token !== "." && " "}
-                <span className={i === tokens.length - 1 ? "latest" : ""}>{token}</span>
-              </span>
-            ))}
-            {next && line !== 8 && <mark className={line === 5 ? "incoming" : ""}> → {next}</mark>}
+            {tokens.join(" ").replaceAll(" .", ".")}
+            {next && line !== 8 && (
+              <>
+                {next !== "." && " "}
+                <mark className={line === 5 ? "incoming" : ""}>{next}</mark>
+              </>
+            )}
           </>,
           sentence,
         )}
+      <div className="model-title">{paired ? "Trigram" : "Bigram"} language model</div>
       <ProbabilityMatrix
         rows={rows}
         vocabulary={vocabulary}
@@ -435,7 +436,9 @@ export default function Bigram() {
         caption={sampling ? "Next word" : "Next token"}
         axis={paired ? "Previous two tokens" : axis}
       />
-      <figcaption>Probability of the next token</figcaption>
+      <figcaption>
+        Each row shows the probabilities of the next {sampling ? "word" : "token"}
+      </figcaption>
     </figure>
   );
 }

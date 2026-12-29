@@ -19,6 +19,9 @@ article:has(.layer-stage[data-entered]) .representation {
 article:has(.layer-stage[data-entered]) .token-stage .story section {
   opacity: 0.36;
 }
+.layer-stage .story h3 {
+  font-size: 1.25rem;
+}
 .layer-stage .story h4 {
   font-weight: 600;
   margin-bottom: 1rem;
@@ -128,7 +131,7 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
 .layer-prose > details[open] > summary::before {
   transform: rotate(45deg);
 }
-.layer-prose > details[open]:not(:has(~ details[open])) > section:last-child {
+.layer-prose > section:last-child {
   min-height: calc(100svh - var(--reading));
 }
 .layer-figure {
@@ -274,7 +277,9 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
     top: 0;
     z-index: 2;
     background: var(--color-paper);
-    box-shadow: 0 10px 10px var(--color-paper);
+    box-shadow:
+      0 10px 10px var(--color-paper),
+      0 -1.5rem 0 1.5rem var(--color-paper);
   }
   .layer-content {
     --line: min(2.12em, 3.1svh);
@@ -304,6 +309,17 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
 @media (min-width: 760px) {
   .layer-figure {
     margin-top: calc(6svh - var(--panel) / 2);
+    /* Keep related steps on the same axis as their matrices change. */
+    width: min(100%, 680px);
+  }
+  .layer-figure:is([data-view="input"], [data-view="attention"], [data-view="mean"]) {
+    width: min(100%, 460px);
+  }
+  .layer-figure:has(.layer-content > .layer-flow, .mlp-diagram, .activation-plot) {
+    width: min(100%, 540px);
+  }
+  .layer-figure[data-view^="prediction-"] {
+    width: 100%;
   }
 }
 .embedding-caption {
@@ -326,17 +342,40 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   position: relative;
   display: grid;
   place-items: center;
+  grid-template-rows: 11.75% 1fr 11.75%;
   width: var(--flow-width);
   height: var(--panel);
   font-size: clamp(14px, 3.6cqw, 18px);
 }
+/* Keep the middle transformer centered on its branch as the rail shortens. */
+.layer-flow[data-final="true"] {
+  grid-template-rows: 3.2em 1fr calc(10.5% + 3.25em + var(--head));
+}
 .layer-flow > * {
-  grid-area: 1/1;
+  grid-area: 1 / 1 / -1;
+}
+.layer-flow > .layer-boundary {
+  grid-row: 2;
 }
 .layer-detail {
   display: grid;
   justify-items: center;
+  --gap: calc(var(--panel) * 0.075);
+  --line: calc(var(--panel) * 0.036);
   gap: var(--gap);
+}
+@media (min-width: 760px) {
+  .layer-figure[data-view="parts"] {
+    --panel: min(94svh, 640px);
+  }
+}
+.flow-input .num-array {
+  position: relative;
+}
+.flow-input .array-labels {
+  position: absolute;
+  right: 100%;
+  width: max-content;
 }
 .flow-input,
 .flow-result {
@@ -345,6 +384,9 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   gap: 0.2em;
 }
 .matrix-caption {
+  display: grid;
+  justify-items: center;
+  line-height: 1.2;
   font-size: 0.95em;
   white-space: nowrap;
 }
@@ -452,27 +494,52 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
 }
 .layer-chain {
   height: 100%;
-  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: subgrid;
   width: 100%;
   display: grid;
   justify-items: start;
   color: var(--green);
 }
 .stream-start {
+  z-index: 2;
   align-self: end;
   color: var(--color-ink);
   position: relative;
   left: var(--rail);
   transform: translateX(-50%);
-  line-height: 1.65;
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+  padding-bottom: 0.2em;
+}
+.stream-start .flow-shape {
+  font-size: 0.9em;
+}
+.stream-start .dimension-tip [role="tooltip"] {
+  top: calc(100% + 0.25em);
+  bottom: auto;
 }
 .stream-end {
-  color: var(--color-muted);
-  text-wrap: balance;
+  position: absolute;
+  top: calc(100% + 0.3em);
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
   font-size: 0.9em;
-  justify-self: center;
-  max-width: 100%;
-  margin-top: 0.85em;
+  line-height: 1.15;
+}
+[data-final="true"] .stream-branch:last-child .stream-state {
+  top: 100%;
+  transform: translate(50%, calc(var(--head) + 3px));
+}
+[data-final="true"] .stream-branch:last-child .stream-state::after {
+  opacity: 0;
+}
+[data-final="true"] .stream-end {
+  opacity: 1;
+}
+[data-final="true"] .stream-end + .flow-shape {
+  top: calc(100% + 1.9em);
 }
 .stream-rail {
   position: relative;
@@ -493,31 +560,29 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
 }
 .stream-label {
   position: absolute;
-  z-index: 2;
-  width: 26%;
-  left: 0;
-  top: 10%;
-  transform: translateY(-50%);
-  line-height: 1.2;
-}
-.stream-label .flow-shape {
+  inset: 0 auto 0 0;
+  font-size: 0.9em;
+  z-index: 1;
   display: flex;
-  justify-content: center;
-  margin: 0.3em 0 0;
+  align-items: center;
+  gap: 0.7em;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  line-height: 1;
+  white-space: nowrap;
 }
-.stream-label .dimension-tip {
-  position: static;
-}
-.stream-label .dimension-tip [role="tooltip"] {
-  bottom: calc(100% + 0.3em);
-  width: calc(100% + 0.5em);
-  white-space: normal;
+.stream-label::before,
+.stream-label::after {
+  content: "";
+  flex: 1;
+  border-left: 1px solid currentColor;
+  opacity: 0.4;
 }
 .stream-branch {
   position: relative;
   display: grid;
   align-items: center;
-  height: calc(var(--panel) * 0.255);
+  height: calc(100% / 3);
 }
 .opaque-layer {
   left: 45.5%;
@@ -615,21 +680,35 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
 .stream-state {
   position: absolute;
   top: 83%;
-  width: 26%;
+  width: var(--rail);
   transform: translateY(-50%);
   display: grid;
   justify-items: center;
+}
+.stream-state .flow-shape {
+  position: absolute;
+  top: calc(100% + 0.15em);
+  font-size: 0.85em;
+  line-height: 1;
+}
+.stream-state .dimension-tip button {
+  min-height: 1.35em;
+  min-width: 1.35em;
+}
+.stream-state .dimension-tip [role="tooltip"] {
+  left: -0.5em;
+  transform: none;
 }
 .stream-state::after {
   content: "";
   position: absolute;
   left: calc(50% + var(--panel) * 0.032 + 5px);
-  right: calc(-34.6% + 0.71em + 4px);
+  right: calc(0.71em + 4px);
   top: 50%;
   border-top: 1px dashed currentColor;
   opacity: 0.52;
 }
-.stream-state .matrix-grid {
+.layer-chain .matrix-grid {
   --grid-gap: 1px;
   --cell: calc(var(--panel) * 0.021 - var(--grid-gap));
 }
@@ -642,6 +721,13 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   transform: scale(0.7);
 }
 @media (max-width: 759px) {
+  .layer-detail {
+    --gap: calc(var(--panel) * 0.064);
+    --line: calc(var(--panel) * 0.033);
+  }
+  .matrix-caption .dimension-tip button {
+    min-height: 1.25em;
+  }
   .layer-flow {
     --unit: clamp(10px, 2.85cqw, 12px);
     font-size: clamp(13px, calc(var(--panel) * 0.042), 15px);
@@ -655,17 +741,8 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   .matrix-caption {
     font-size: 0.93em;
   }
-  .stream-label {
-    top: 8%;
-  }
-  .stream-label .flow-shape {
-    position: relative;
-    margin-top: 0;
-  }
-  .stream-label .dimension-tip [role="tooltip"] {
-    width: max-content;
-    max-width: calc(100% + 8px);
-    bottom: 100%;
+  .stream-start .dimension-tip button {
+    min-height: 1.35em;
   }
   .updates {
     top: 27%;
@@ -675,11 +752,30 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
     font-size: 0.9em;
   }
   .stream-end {
-    margin-top: 0.7em;
-    font-size: 0.88em;
+    font-size: min(0.88em, 4cqw);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .layer-flow {
+    --stream-motion: 360ms cubic-bezier(0.22, 0.68, 0.25, 1);
+    transition: grid-template-rows var(--stream-motion);
+  }
+  .stream-branch:last-child .stream-state {
+    transition:
+      top var(--stream-motion),
+      transform var(--stream-motion);
+  }
+  .stream-end + .flow-shape {
+    transition: top var(--stream-motion);
+  }
+  .stream-end,
+  .stream-branch:last-child .stream-state::after {
+    transition: opacity 110ms ease;
+  }
+  [data-final="true"] .stream-end,
+  [data-final="false"] .stream-branch:last-child .stream-state::after {
+    transition-delay: 240ms;
+  }
   .layer-boundary {
     transition:
       width 400ms ease,

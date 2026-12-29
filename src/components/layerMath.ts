@@ -53,7 +53,7 @@ export function rotate(row: number[], position: number) {
   );
 }
 
-function softmax(row: number[]) {
+export function softmax(row: number[]) {
   const max = Math.max(...row);
   const exp = row.map((n) => Math.exp(n - max));
   const sum = exp.reduce((total, n) => total + n, 0);

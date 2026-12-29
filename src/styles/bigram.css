@@ -5,22 +5,26 @@
 }
 @media (min-width: 760px) {
   body:has(article .bigram) {
-    max-width: calc(1120px + 3rem);
-    --column-gap: 5%;
+    --page-padding: clamp(24px, 16vw - 125px, 84px);
+    max-width: calc(1160px + 2 * var(--page-padding));
+    padding-inline: var(--page-padding);
+    --story-width: max(330px, 45%);
+    --column-gap: 3%;
   }
   article:has(.bigram) > p {
-    max-width: calc((100% - var(--column-gap)) / 2);
+    max-width: var(--story-width);
   }
   .stage .story {
     grid-area: 1 / 1;
   }
   .stage .model {
     grid-area: 1 / 2;
+    width: min(100%, 660px);
   }
 }
 .stage {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: var(--story-width) minmax(0, 1fr);
   align-items: start;
   column-gap: var(--column-gap, 0);
 }
@@ -115,13 +119,37 @@ article:has(.bigram) :not(pre) > code {
 }
 .model {
   min-width: 0;
-  font: clamp(10px, 1.18vw, 13px)/1.55 var(--font-mono);
+  font: clamp(10px, 1.18vw, 14px)/1.55 var(--font-mono);
   min-height: var(--figure-height);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
+.bigram .model {
+  padding-left: 2em;
+  gap: min(1.75em, 3svh);
+}
+.bigram .matrix {
+  margin-left: 0;
+}
+.bigram .model-title,
+.bigram .model figcaption {
+  text-align: center;
+}
+.bigram .model-title {
+  font: 500 min(4cqw, 20px)/1.25 var(--font-serif);
+}
+.bigram .model:has(> small) {
+  padding-bottom: 1.6em;
+}
+.bigram .model > small {
+  position: absolute;
+  bottom: 0;
+  align-self: flex-start;
+  color: var(--color-muted);
+  font-size: 0.81em;
+}
 .matrix {
   margin-left: 2em;
   container-type: inline-size;
@@ -132,11 +160,8 @@ article:has(.bigram) :not(pre) > code {
   color: var(--color-muted);
 }
 .model caption {
-  padding: 0 0 8px 6em;
+  padding-bottom: 8px;
   text-align: center;
-}
-.model .pairs caption {
-  padding-left: 8em;
 }
 .model tbody {
   position: relative;
@@ -207,7 +232,6 @@ article:has(.bigram) :not(pre) > code {
 }
 .model figcaption {
   color: var(--color-muted);
-  margin-top: 8px;
   font-size: 0.9em;
 }
 .predictions {
@@ -361,7 +385,6 @@ article:has(.bigram) :not(pre) > code {
   opacity: var(--dot);
 }
 .generated-text mark,
-.generated-text .latest,
 .predictions mark {
   background: var(--wash);
   color: var(--color-interactive);

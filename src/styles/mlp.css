@@ -146,7 +146,7 @@
   margin-block: 0.12em;
 }
 .mlp-equation {
-  --digit-size: min(2.18cqw, 12px);
+  --digit-size: min(2.18cqw, 16px);
 }
 .mlp-equation .matrix-slot :is(button, span) {
   width: 5.1ch;
@@ -261,7 +261,7 @@
   text-decoration-style: solid;
 }
 .mlp-equation[data-neuron="true"] {
-  --digit-size: min(2.07cqw, 11px);
+  --digit-size: min(2.07cqw, 15px);
 }
 .mlp-equation[data-neuron="true"] .learned-weight .matrix-slot span {
   width: 4.35ch;

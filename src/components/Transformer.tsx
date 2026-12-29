@@ -245,8 +245,32 @@ function Vocabulary({ subwords }: { subwords: boolean }) {
 
 export function Representation() {
   const figure = useRef<HTMLElement>(null);
+  const previousMatrix = useRef<DOMRect | null>(null);
   const [mode, setMode] = useState("words");
   const [selected, setSelected] = useState(3);
+
+  useLayoutEffect(() => {
+    const from = previousMatrix.current;
+
+    previousMatrix.current = null;
+    const matrix = figure.current?.querySelector<HTMLElement>(".vectors");
+    if (!from || !matrix) return;
+
+    const to = matrix.getBoundingClientRect();
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+
+    matrix.animate(
+      [
+        {
+          transformOrigin: "top left",
+          transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+        },
+        { transformOrigin: "top left", transform: "none" },
+      ],
+      { duration: 320, easing: "cubic-bezier(.22,.68,.25,1)" },
+    );
+  }, [mode]);
 
   useEffect(() => {
     const visual = figure.current;
@@ -255,6 +279,7 @@ export function Representation() {
     const story = stage?.closest<HTMLElement>(".token-story");
     const sections = Array.from(stage?.querySelectorAll<HTMLElement>("[data-token]") ?? []);
     const [, note, embedding, space, lookup] = sections;
+    const dimensionNote = space.querySelector("aside");
     if (!visual || !stage || !track || !story || !note) return;
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -291,8 +316,15 @@ export function Representation() {
       )
         active = lookup;
 
-      const next = active.dataset.token ?? "words";
-      if (stage.dataset.mode === next) return;
+      const recap =
+        active === space && dimensionNote && dimensionNote.getBoundingClientRect().top <= line;
+
+      const next = recap ? "embedding" : (active.dataset.token ?? "words");
+      if (stage.dataset.mode === next && active.hasAttribute("data-active")) return;
+
+      if (!reduced.matches && (next === "lookup" || next === "embedding")) {
+        previousMatrix.current = visual.querySelector(".vectors")?.getBoundingClientRect() ?? null;
+      }
 
       stage.dataset.mode = next;
       sections.forEach((section) => section.toggleAttribute("data-active", section === active));
@@ -391,7 +423,7 @@ export function LookupText() {
         <Dimensions rows={input.length} columns={weights[0].length} /> matrix. Each row is the
         embedding of the corresponding token in our sentence.
       </p>
-      <aside className="lookup-caption">
+      <p>
         To get the embedding for{" "}
         <select
           aria-label="Token to look up"
@@ -409,7 +441,7 @@ export function LookupText() {
           [{weights[selected].map((value) => value.toFixed(2)).join(", ")}]
         </code>
         . We can do this for every token in our input sequence at once.
-      </aside>
+      </p>
     </>
   );
 }
@@ -483,8 +515,10 @@ function Vectors({
   return (
     <div className="vectors">
       {!input && (
-        <div className="notation">
-          Embedding matrix, <Weight />
+        <div className="matrix-title">
+          <div className="notation">
+            Embedding matrix, <Weight />
+          </div>
         </div>
       )}
       {selected === undefined && (

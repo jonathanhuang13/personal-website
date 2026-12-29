@@ -233,7 +233,7 @@ export function RootFour() {
   return <span className="inline-root" dangerouslySetInnerHTML={{ __html: rootFour }} />;
 }
 
-function Fraction({ top, bottom }: { top: ReactNode; bottom: ReactNode }) {
+export function Fraction({ top, bottom }: { top: ReactNode; bottom: ReactNode }) {
   return (
     <span className="score-fraction">
       <span>{top}</span>

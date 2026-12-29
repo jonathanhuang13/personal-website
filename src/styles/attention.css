@@ -9,7 +9,7 @@
   --gap: min(1.2svh, 10px);
   --rule: color-mix(in srgb, currentColor 45%, transparent);
   --digit: min(2.95cqw, 15px);
-  width: min(100cqw, 560px);
+  width: min(100cqw, 760px);
   height: min(90svh, 720px);
   display: flex;
   flex-direction: column;
@@ -243,7 +243,7 @@
   margin-top: var(--gap);
   white-space: nowrap;
   font:
-    min(2.48cqw, 14px)/1.5 "Times New Roman",
+    min(2.48cqw, 17px)/1.5 "Times New Roman",
     serif;
 }
 .intro-equation .equation-operator {
@@ -563,7 +563,7 @@
   width: 100%;
   justify-content: center;
   align-items: start;
-  --digit-size: min(2.48cqw, 14px);
+  --digit-size: min(2.48cqw, 17px);
   --label-height: 1.55em;
   --slot-height: calc(5 * var(--cell) + 0.8 * var(--digit-size));
   --operator-size: min(5cqw, 28px);
@@ -573,7 +573,7 @@
   margin-top: var(--gap);
 }
 .weight-equations[data-sum="true"] .matrix-equation {
-  --digit-size: min(2.12cqw, 12px);
+  --digit-size: min(2.12cqw, 16px);
 }
 .matrix-operator {
   display: grid;
@@ -985,7 +985,7 @@
   --slot-height: calc(5 * var(--cell) + min(2.8cqw, 13px));
 }
 .output-equation .intro-equation {
-  font-size: min(2.22cqw, 12px);
+  font-size: min(2.22cqw, 16px);
 }
 .equation-matrix [data-token] {
   position: relative;
@@ -1074,14 +1074,14 @@
   text-decoration-style: solid;
 }
 .head-product .matrix-equation {
-  --digit-size: min(2.02cqw, 11.3px);
+  --digit-size: min(2.02cqw, 15px);
   padding-inline-start: calc(4.6 * var(--digit-size));
 }
 .equation-matrix [data-token]:has([data-lit="true"])::before {
   color: var(--tone);
 }
 .head-product .intro-equation {
-  font-size: min(2cqw, 11px);
+  font-size: min(2cqw, 15px);
 }
 .head-product .intro-equation .equation-operator {
   margin-inline: 0.32em;

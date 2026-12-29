@@ -8,6 +8,7 @@ import AttentionMap, {
   WeightEquations,
 } from "./AttentionMap";
 import Dimensions from "./Dimensions";
+import Prediction from "./Prediction";
 import Mlp from "./Mlp";
 import { weights, vocabulary } from "./Transformer";
 import { add, attentionHead, mix, mlp, rotationRates } from "./layerMath";
@@ -87,6 +88,7 @@ function useStory() {
       if (last === step + second) return;
 
       last = step + second;
+      stage.dataset.previousMode = stage.dataset.mode ?? "";
       stage.dataset.mode = step;
       sections.forEach((s) => s.toggleAttribute("data-active", s === active));
       setScene({ step, second });
@@ -223,16 +225,17 @@ function useStory() {
     groups.forEach((group) => group.addEventListener("toggle", onToggle));
 
     const revealTarget = () => {
-      const target = prose.querySelector<HTMLElement>("details :target");
+      const target = prose.querySelector<HTMLElement>(":target");
       const group = target?.closest("details");
-      if (!group || !target) return;
+      if (!target) return;
 
-      group.open = true;
+      if (group) group.open = true;
+
       measure();
 
       const section =
         target.closest<HTMLElement>("[data-layer]") ??
-        group.querySelector<HTMLElement>("[data-layer]");
+        group?.querySelector<HTMLElement>("[data-layer]");
 
       if (section) showPassage(section);
     };
@@ -374,64 +377,111 @@ function MatrixGrid({ rows }: { rows: number[][] }) {
   );
 }
 
-function Flow({ expanded, x, tokens }: { expanded: boolean; x: number[][]; tokens: string[] }) {
+function LayerUpdates({ hidden = false }: { hidden?: boolean }) {
+  return (
+    <div className="updates" inert={hidden}>
+      <span>Attention</span>
+      <i className="flow-arrow" aria-hidden="true" />
+      <span>MLP</span>
+    </div>
+  );
+}
+
+function Flow({
+  stacked = false,
+  overview = false,
+  expanded,
+  final,
+  x,
+  tokens,
+}: {
+  stacked?: boolean;
+  overview?: boolean;
+  expanded: boolean;
+  final?: boolean;
+  x: number[][];
+  tokens: string[];
+}) {
+  const layers = [0, 1, 2];
   const dimensions = <Dimensions rows={x.length} columns={x[0].length} />;
 
   return (
-    <div className="layer-flow" data-expanded={expanded}>
+    <div className="layer-flow" data-expanded={expanded} data-final={final && !overview}>
       <div className="layer-chain" inert={expanded}>
-        <div className="stream-start">Embeddings</div>
+        <div className="stream-start">
+          Embeddings
+          {dimensions}
+        </div>
         <div className="stream-rail">
-          <div className="stream-label">
-            Residual
-            <br />
-            stream
-            {dimensions}
-          </div>
-          {[0, 1, 2].map((index) => (
+          {stacked ? (
+            <div className="stream-state">
+              <span className="stream-caption">Residual stream</span>
+              <MatrixGrid rows={x} />
+              {dimensions}
+            </div>
+          ) : (
+            <div className="stream-label">Residual stream</div>
+          )}
+          {(stacked ? layers.slice(-1) : layers).map((index) => (
             <div key={index} className="stream-branch">
               <div className="stream-state">
                 <MatrixGrid rows={x} />
+                {index === 2 && !overview && (
+                  <span className="stream-end" aria-hidden={!final}>
+                    Final hidden representation, <var>H</var>
+                  </span>
+                )}
+                {dimensions}
               </div>
               <div className="read-path" aria-hidden="true" />
-              {index !== 1 && <div className="opaque-layer">Transformer layer</div>}
-              <div className="write-path">
-                <span>Update</span>
-              </div>
+              {overview ? (
+                <div className="summary-layer">
+                  <LayerUpdates />
+                  <span>Transformer layer {index + 1}</span>
+                </div>
+              ) : (
+                !stacked && index !== 1 && <div className="opaque-layer">Transformer layer</div>
+              )}
+              <div className="write-path">{!overview && <span>Update</span>}</div>
               <span className="add-node" aria-label="Add update">
                 +
               </span>
             </div>
           ))}
         </div>
+        {overview && (
+          <div className="summary-hidden">
+            Final hidden representation, <var>H</var>
+          </div>
+        )}
       </div>
-      <div className="layer-detail" inert={!expanded}>
-        <div className="flow-input">
-          <div className="matrix-caption">Input embeddings {dimensions}</div>
-          <Matrix
-            role={expanded ? "input" : undefined}
-            rows={x}
-            labels={tokens}
-            selected={x.length - 1}
-          />
-        </div>
-        <div className="detail-slot" aria-hidden="true">
-          <span className="flow-arrow" />
-          <span className="flow-arrow" />
-        </div>
-        <div className="flow-result">
-          <div className="matrix-caption">Layer output {dimensions}</div>
-          <MatrixGrid rows={x} />
-        </div>
-      </div>
-      <div className="layer-boundary">
-        <span>Transformer layer</span>
-        <div className="updates" inert={!expanded}>
-          <span>Attention</span>
-          <i className="flow-arrow" aria-hidden="true" />
-          <span>MLP</span>
-        </div>
-      </div>
+      {!overview && (
+        <>
+          <div className="layer-detail" inert={!expanded}>
+            <div className="flow-input">
+              <div className="matrix-caption">Input embeddings {dimensions}</div>
+              <Matrix
+                role={expanded ? "input" : undefined}
+                rows={x}
+                labels={tokens}
+                selected={x.length - 1}
+              />
+            </div>
+            <div className="detail-slot" aria-hidden="true">
+              <span className="flow-arrow" />
+              <span className="flow-arrow" />
+            </div>
+            <div className="flow-result">
+              <div className="matrix-caption">Layer output {dimensions}</div>
+              <MatrixGrid rows={x} />
+            </div>
+          </div>
+          <div className="layer-boundary">
+            <span>{stacked ? "Transformer layers" : "Transformer layer"}</span>
+            <LayerUpdates hidden={!expanded} />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -472,6 +522,7 @@ export default function Layers() {
       });
     }
   }, [model, ref]);
+  const overview = step === "prediction-summary" || step === "prediction-behavior";
   const showWeights = step === "equal-weights" || step === "zero-weights" || step === "weighted";
   const averages = tokens.map((_, i) => averageWeights(tokens, i));
   const last = tokens.length - 1;
@@ -498,14 +549,21 @@ export default function Layers() {
       const old = positions.current.get(name);
 
       rect.x -= origin.x;
-      rect.y -= origin.y;
+      rect.y -= origin.y + (name === "probabilities" && innerWidth >= 760 ? origin.height / 2 : 0);
       next.set(name, rect);
       if (!old || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      const dx = old.left - rect.left;
-      const dy = old.top - rect.top;
+      // The caption changes from two lines to one. Move its center without stretching the text.
+      const caption = name.endsWith("-caption");
+      const dx = old.left - rect.left + (caption ? (old.width - rect.width) / 2 : 0);
+      const dy = old.top - rect.top + (caption ? (old.height - rect.height) / 2 : 0);
 
-      node.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], {
+      const scale =
+        name === "unembedding" || name === "probabilities"
+          ? `scale(${old.width / rect.width}, ${old.height / rect.height})`
+          : "";
+
+      node.animate([{ transform: `translate(${dx}px,${dy}px) ${scale}` }, { transform: "none" }], {
         duration: 320,
         easing: "cubic-bezier(.22,.68,.25,1)",
       });
@@ -570,8 +628,26 @@ export default function Layers() {
         {step.startsWith("mlp-") && (
           <Mlp step={step} model={network} tokens={tokens} part={part} setHover={setHover} />
         )}
-        {(step === "parts" || step === "stack") && (
-          <Flow expanded={step === "parts"} x={x} tokens={tokens} />
+        {(step === "parts" || step === "stack" || step === "final-stream") && (
+          <Flow final={step === "final-stream"} expanded={step === "parts"} x={x} tokens={tokens} />
+        )}
+        {step.startsWith("prediction-") && (
+          <Prediction
+            summary={overview}
+            step={step}
+            tokens={tokens}
+            part={part}
+            setHover={setHover}
+          >
+            <Flow
+              stacked={!overview}
+              overview={overview}
+              final
+              expanded={false}
+              x={x}
+              tokens={tokens}
+            />
+          </Prediction>
         )}
         {step === "rope-question" && <PositionQuestion />}
         {step === "rope-order" && <WordOrder selected={word} select={setWord} />}

@@ -1,6 +1,6 @@
 ---
 title: How LLMs work
-date: "2026-12-21"
+date: "2026-12-29"
 description:
   How would you write a program that completes “The capital of France is”? Try
   sampling one token at a time.
@@ -68,6 +68,11 @@ With this table, you can simply look at the current word's row and sample from
 it. For example, given the sentence `The capital of France is`, you can look at
 the `is` row and take the next word according to its probability. In this case,
 we would get <code>Paris</code> 50% of the time and Berlin 30% of the time.
+
+<aside class="vocabulary-note">
+  Note: All numbers in the visualizations from here on out are made up to make
+  the examples easier to understand.
+</aside>
 
 ```py
 sample(table["is"])
@@ -150,7 +155,7 @@ next token, and output `Paris`, 50% of the time.
 
 <section data-step="pairs">
 
-One simple solution is ot use more context. Instead of using just one token as
+One simple solution is to use more context. Instead of using just one token as
 our lookup key, we could use the last two tokens as our lookup key. Now
 `France is` and `Germany is` have separate rows. In fact, we don't have to stop
 at two. We could look back 3 or 10 tokens.
@@ -364,6 +369,11 @@ in subsequent layers. For example, consider “The capital of the country where
 the Eiffel Tower is located is”. An earlier layer might help establish that the
 Eiffel Tower is in France. A later layer can use that information to determine
 that we're looking for the capital of France.
+
+The next two sections dig deeper into the attention and MLP components of a
+transformer layer. If you would like, you can skip those two sections and read
+the rest of the article in order to gain a high-level understanding of how LLMs
+work without diving into transformers.
 
 </section>
 <details class="attention-section">
@@ -853,6 +863,91 @@ to combine new information with the existing token representations.
 
 </section>
 </details>
+
+<section id="final-hidden-representation" data-layer="final-stream">
+
+## Predicting the next token
+
+After running our embeddings through multiple transformer layers, we now have a
+final hidden representation (e.g. the last residual stream) for each token in
+the sequence. It encapsulates the contextual information gathered from the
+sequence up to and including that token, which we can now use to predict the
+next token.
+
+</section>
+<section id="vocabulary-size" data-layer="prediction-goal">
+
+Remember that our vocabulary consists of 12 tokens. That means we need to
+convert our final hidden representation
+(5&nbsp;{<span className="math-operator">×</span>}&nbsp;3) into a representation
+that matches the vocabulary size
+(5&nbsp;{<span className="math-operator">×</span>}&nbsp;12).
+
+</section>
+<section id="unembedding" data-layer="prediction-logits">
+
+We do this by introducing one last matrix, the **unembedding matrix**
+({<button data-part="unembed"><var>W<sub>unembed</sub></var></button>}). The
+unembedding matrix is a
+3&nbsp;{<span className="math-operator">×</span>}&nbsp;12 matrix (embedding
+dimension {<span className="math-operator">×</span>} vocabulary size) that
+projects our final hidden representation into the vocabulary space. We call the
+resulting matrix **logits**:
+
+<Equation
+  matrix
+  tex={String.raw`
+    \mathit{logits} = \htmlClass{input-matrix}{H}\,
+    \htmlClass{learned-weight}{W_{\mathrm{unembed}}}
+  `}
+/>
+
+</section>
+<section id="prediction-softmax" data-layer="prediction-softmax">
+
+Just like the scores we calculated in attention, they can be negative and they
+don't necessarily add up to 1. As such, we use
+{<button data-part="normalize"><strong>softmax</strong></button>} to turn those
+{<button data-part="logits">logits</button>} into
+{<button data-part="probabilities">probability scores</button>}, just like we
+did in the attention mechanism.
+
+</section>
+<section id="next-token" data-layer="prediction-next">
+
+We now have a probability distribution over our vocabulary for each token in the
+sequence. The {<button data-part="last-row">last row</button>} tells us the
+likelihood of each token being the next token given our sentence
+`The capital of France is` and in our case, the most likely next token would be
+{<button data-part="paris"><code>Paris</code></button>}.
+
+</section>
+
+<section data-layer="prediction-summary">
+
+## Summary
+
+As we've seen, LLMs consist of a series of weights . These weights are used
+everywhere - in embedding layers, transformer layers (e.g. attention and
+multilayer perceptrons), and in the unembedding layer. The specific numbers are
+learned during training, and when trained properly, they allow LLMs to
+accurately predict the next token by constructing a table of probabilities, even
+when the LLM has never seen the exact sequence before.
+
+LLMs can differ by the way they tokenize text, the architecture of their layers,
+and the specific training data they are exposed to. For example, [GPT-3][gpt3]
+uses an embedding dimension of 12,288 with 96 transformer layers.
+
+[Qwen4-35B][qwen] only has an embedding dimension of 2,048 with only 40
+transformer layers, but instead of using our standard MLP at the end of a
+transformer layer, it uses a **Mixture of Experts**, which replaces that one MLP
+with a collection of smaller MLPs called **experts**. Each expert has its own
+set of weights that the model learns during training. In Qwen4-35B, each of
+these layers has 256 experts to choose from, and a learned **router** uses each
+token's current representation to choose eight of them
+
+</section>
+
 </div>
 </div>
 </div>
@@ -860,3 +955,4 @@ to combine new information with the existing token representations.
 
 [config]: https://huggingface.co/openai-community/gpt2/blob/main/config.json
 [qwen]: https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json
+[gpt3]: https://arxiv.org/pdf/2005.14165#page=8
