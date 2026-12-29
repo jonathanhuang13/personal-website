@@ -22,6 +22,14 @@ const { title, description } = Astro.props;
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Newsreader:wght@400;700&display=swap"
     />
     <title>{title}</title>
+    {import.meta.env.PROD && (
+      <script
+        is:inline
+        defer
+        src="https://cloud.umami.is/script.js"
+        data-website-id="23214e67-67ce-451f-8af4-cac071b516f6"
+      />
+    )}
   </head>
   <body class="mx-auto max-w-2xl bg-paper px-6 font-serif text-body text-ink">
     <header class="pt-5 sm:pt-8 lg:pt-13">
