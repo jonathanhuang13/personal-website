@@ -94,6 +94,10 @@ function useSteps() {
     const output = root.querySelector("output");
     if (!stage || !code || !button || !output || !sections.length) return;
 
+    const track = code.closest<HTMLElement>(".generation-track");
+    const story = code.closest<HTMLElement>(".story");
+    if (!track || !story) return;
+
     const lines = code.querySelectorAll(".line");
 
     setSentence(root.querySelector<HTMLElement>(".generated-text"));
@@ -117,65 +121,34 @@ function useSteps() {
     let active = "";
     let lastFrame = -1;
 
-    // Keep local scrubbing independent of the page until the reader leaves this passage.
-    let localFrame: number | null = null;
-    let distance = 0;
+    // Use the same scroll distance for the sticky passage and the execution trace.
+    const stride = 64;
+    const hold = trace.length * stride;
+    let pin = 0;
 
-    function advance(delta: number) {
-      if (active !== "generate" || !delta) return false;
-
-      const direction = Math.sign(delta);
-      if (lastFrame + direction < 0 || lastFrame + direction >= trace.length) return false;
-
-      if (Math.sign(distance) !== direction) distance = 0;
-
-      distance += delta;
-      if (Math.abs(distance) >= 48) {
-        distance = 0;
-        localFrame = lastFrame + direction;
-        update();
-      }
-
-      return true;
-    }
-
-    function wheel(event: WheelEvent) {
-      if (!event.cancelable || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY))
-        return;
-
-      const scale = [1, 16, innerHeight][event.deltaMode] ?? 1;
-      if (advance(event.deltaY * scale)) event.preventDefault();
-    }
+    const distance = () => pin - track.getBoundingClientRect().top;
 
     function keydown(event: KeyboardEvent) {
       if (event.altKey || event.metaKey || event.ctrlKey) return;
 
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
 
-      const direction = event.key === "ArrowDown" ? 1 : -1;
-      if (advance(direction * 48)) event.preventDefault();
-    }
+      const next = lastFrame + (event.key === "ArrowDown" ? 1 : -1);
+      if (next < 0 || next >= trace.length) return;
 
-    let touchY = 0;
-
-    function touchStart(event: TouchEvent) {
-      touchY = event.touches[0].clientY;
-    }
-
-    function touchMove(event: TouchEvent) {
-      if (!event.cancelable || event.touches.length !== 1) return;
-
-      const y = event.touches[0].clientY;
-      if (advance(touchY - y)) event.preventDefault();
-
-      touchY = y;
+      event.preventDefault();
+      window.scrollBy(0, (next + 0.5) * stride - distance());
     }
 
     const update = () => {
       // The passage crossing the reading line drives the figure in either direction.
       const rects = sections.map((section) => section.getBoundingClientRect());
+
       // Use the stable grid row so collapsing the table cannot change the active step.
-      const top = stacked.matches ? rects[0].top - stage.getBoundingClientRect().top : 0;
+      const top = stacked.matches
+        ? track.getBoundingClientRect().top - stage.getBoundingClientRect().top
+        : 0;
+
       const readingLine = top + (innerHeight - top) * 0.45;
       // Let the first and last paragraphs take focus even on tall displays.
       const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;
@@ -196,14 +169,10 @@ function useSteps() {
       if (!step) return;
 
       const rect = rects[current];
-      const progress = (trace.length * (scrollCenter - rect.top)) / rect.height;
-      if (step !== "generate") {
-        localFrame = null;
-        distance = 0;
-      }
+      const progress = distance() / stride;
 
-      const scrollFrame = Math.max(0, Math.min(trace.length - 1, Math.floor(progress)));
-      const frame = step === "generate" ? (localFrame ?? scrollFrame) : 0;
+      const frame =
+        step === "generate" ? Math.max(0, Math.min(trace.length - 1, Math.floor(progress))) : 0;
 
       // Measure from Note 2's leading edge so the reveal also rewinds on scroll up.
       const note = rects[punctuation];
@@ -230,11 +199,7 @@ function useSteps() {
       style.setProperty("--swap", String(fade));
       stage.style.setProperty(
         "--token",
-        String(
-          reduced.matches || hovered || localFrame !== null || progress < 0
-            ? 1
-            : smooth((progress - frame) * 2.5),
-        ),
+        String(reduced.matches || hovered || progress < 0 ? 1 : smooth((progress - frame) * 2.5)),
       );
 
       if (step === active && frame === lastFrame) return;
@@ -248,27 +213,38 @@ function useSteps() {
     };
 
     const pointer = storyPointer(stage, update);
-    const observer = new ResizeObserver(update);
+
+    const measure = () => {
+      const top = stacked.matches
+        ? track.getBoundingClientRect().top - stage.getBoundingClientRect().top
+        : 0;
+
+      const center = top + (innerHeight - top) * 0.45;
+      const rect = code.getBoundingClientRect();
+
+      pin = center - (rect.top - story.getBoundingClientRect().top) - rect.height / 2;
+      track.style.setProperty("--pin", pin + "px");
+      update();
+    };
+
+    track.style.setProperty("--hold", hold + "px");
+    const observer = new ResizeObserver(measure);
 
     observer.observe(stage);
-    update();
-    code.addEventListener("wheel", wheel, { passive: false });
+    observer.observe(story);
+    observer.observe(code);
+    measure();
     code.addEventListener("keydown", keydown);
-    code.addEventListener("touchstart", touchStart, { passive: true });
-    code.addEventListener("touchmove", touchMove, { passive: false });
     button.addEventListener("click", run);
     reduced.addEventListener("change", update);
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", measure);
 
     return () => {
       observer.disconnect();
-      code.removeEventListener("wheel", wheel);
       code.removeEventListener("keydown", keydown);
-      code.removeEventListener("touchstart", touchStart);
-      code.removeEventListener("touchmove", touchMove);
       button.removeEventListener("click", run);
       reduced.removeEventListener("change", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", measure);
       pointer.disconnect();
     };
   }, []);
