@@ -659,25 +659,13 @@
     transform: translateX(3px);
   }
 }
-.plot-rotation {
-  display: none;
-}
 @media (max-width: 759px), (pointer: coarse) {
   .plot-controls {
-    padding-right: 0;
+    display: none;
   }
-  .plot-rotation {
-    display: flex;
-    margin-right: auto;
-  }
-  .plot-controls button {
-    min-width: 44px;
-    min-height: 44px;
-    touch-action: manipulation;
-  }
-  .plot-rotation button {
-    margin: 0;
-    font-size: 20px;
+  .plot-viewport:focus-visible {
+    outline: 2px solid var(--color-interactive);
+    outline-offset: 3px;
   }
 }
 @media (max-width: 759px) {

@@ -3,11 +3,11 @@ import { useRef, useState } from "react";
 const initial = { yaw: -0.48, pitch: 0.48 };
 const ticks = [-0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
 
-const directions: Record<string, { dx: number; dy: number; arrow: string }> = {
-  ArrowLeft: { dx: -1, dy: 0, arrow: "←" },
-  ArrowRight: { dx: 1, dy: 0, arrow: "→" },
-  ArrowUp: { dx: 0, dy: -1, arrow: "↑" },
-  ArrowDown: { dx: 0, dy: 1, arrow: "↓" },
+const directions: Record<string, { dx: number; dy: number }> = {
+  ArrowLeft: { dx: -1, dy: 0 },
+  ArrowRight: { dx: 1, dy: 0 },
+  ArrowUp: { dx: 0, dy: -1 },
+  ArrowDown: { dx: 0, dy: 1 },
 };
 
 type Position = { x: number; y: number };
@@ -176,18 +176,6 @@ export default function EmbeddingPlot({
         </svg>
       </div>
       <div className="plot-controls">
-        <div className="plot-rotation">
-          {Object.entries(directions).map(([key, { dx, dy, arrow }]) => (
-            <button
-              key={key}
-              type="button"
-              aria-label={`Rotate ${key.slice(5).toLowerCase()}`}
-              onClick={() => rotate(dx * 0.25, dy * 0.25)}
-            >
-              {arrow}
-            </button>
-          ))}
-        </div>
         <svg
           className="drag-hint"
           aria-hidden="true"
