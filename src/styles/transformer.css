@@ -345,7 +345,7 @@
 }
 @media (max-width: 759px) {
   .representation .lookup-diagram {
-    --height: clamp(14px, (44svh - 92px) / 12, 21px);
+    --height: min(21px, (var(--token-panel) - 96px) / 12);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     font-size: clamp(8px, 2.9cqw, 12px);
@@ -542,16 +542,23 @@
   .comparison .model {
     height: clamp(314px, 46svh, 406px);
   }
+  .token-stage {
+    --token-panel: clamp(290px, 44svh, 360px);
+    grid-template-rows: clamp(190px, 48vw, 216px) auto;
+  }
+  .representation:has(.vocab-view) {
+    height: auto;
+    padding-block: 12px;
+  }
   .representation {
     grid-column: 1;
     top: 0;
-    height: clamp(280px, 44svh, 360px);
+    height: var(--token-panel);
     z-index: 1;
     background: var(--color-paper);
-    box-shadow: 0 10px 10px var(--color-paper);
   }
   .representation > .vectors {
-    --row-size: clamp(15px, (44svh - 85px) / 12, 20px);
+    --row-size: min(20px, (var(--token-panel) - 108px) / 12);
     font-size: clamp(11px, 3.5cqw, 13px);
   }
   .vocab-view > .token-array {
@@ -563,25 +570,29 @@
   color: var(--color-muted);
   font: 15px/1.4 var(--font-serif);
 }
-.embedding-plot > svg {
+.plot-viewport {
   display: block;
   width: 100%;
   height: min(315px, 66cqw);
   cursor: grab;
   touch-action: none;
-
   color: var(--color-ink);
 }
-.embedding-plot > svg:focus {
+.plot-viewport svg {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.plot-viewport:focus {
   outline: none;
 }
-.embedding-plot > svg:focus-visible + .plot-controls .drag-hint {
+.plot-viewport:focus-visible + .plot-controls .drag-hint {
   color: var(--color-interactive);
   outline: 2px solid currentColor;
   outline-offset: 3px;
   border-radius: 3px;
 }
-.embedding-plot > svg:active {
+.plot-viewport:active {
   cursor: grabbing;
 }
 .embedding-plot button {
@@ -648,8 +659,29 @@
     transform: translateX(3px);
   }
 }
+.plot-rotation {
+  display: none;
+}
+@media (max-width: 759px), (pointer: coarse) {
+  .plot-controls {
+    padding-right: 0;
+  }
+  .plot-rotation {
+    display: flex;
+    margin-right: auto;
+  }
+  .plot-controls button {
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  .plot-rotation button {
+    margin: 0;
+    font-size: 20px;
+  }
+}
 @media (max-width: 759px) {
-  .embedding-plot > svg {
+  .plot-viewport {
     height: min(65cqw, 30svh);
   }
 }

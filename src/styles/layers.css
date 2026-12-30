@@ -274,15 +274,21 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   .layer-stage {
     --panel: clamp(290px, 46svh, 400px);
     --reading: calc(var(--panel) * 0.56 + 44svh);
+    grid-template-rows: var(--panel) auto;
+  }
+  .layer-figure[data-view="attention"] {
+    height: auto;
+    padding-block: 12px;
+  }
+  .layer-figure:has(.input-squares) {
+    height: auto;
+    padding-block: 4px;
   }
   .layer-figure {
     grid-area: 1/1;
     top: 0;
     z-index: 2;
     background: var(--color-paper);
-    box-shadow:
-      0 10px 10px var(--color-paper),
-      0 -1.5rem 0 1.5rem var(--color-paper);
   }
   .layer-content {
     --line: min(2.12em, 3.1svh);

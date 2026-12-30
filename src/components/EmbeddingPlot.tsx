@@ -3,11 +3,11 @@ import { useRef, useState } from "react";
 const initial = { yaw: -0.48, pitch: 0.48 };
 const ticks = [-0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
 
-const directions: Record<string, number[]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
+const directions: Record<string, { dx: number; dy: number; arrow: string }> = {
+  ArrowLeft: { dx: -1, dy: 0, arrow: "←" },
+  ArrowRight: { dx: 1, dy: 0, arrow: "→" },
+  ArrowUp: { dx: 0, dy: -1, arrow: "↑" },
+  ArrowDown: { dx: 0, dy: 1, arrow: "↓" },
 };
 
 type Position = { x: number; y: number };
@@ -92,8 +92,8 @@ export default function EmbeddingPlot({
 
   return (
     <div className="embedding-plot">
-      <svg
-        viewBox="0 0 460 310"
+      <div
+        className="plot-viewport select-none"
         tabIndex={0}
         role="group"
         aria-label="Token embeddings in three dimensions. Drag or use arrow keys to rotate. Home resets the view."
@@ -101,7 +101,9 @@ export default function EmbeddingPlot({
           if (!event.isPrimary || event.button !== 0) return;
 
           event.preventDefault();
-          event.currentTarget.focus({ preventScroll: true });
+
+          if (event.pointerType === "mouse") event.currentTarget.focus({ preventScroll: true });
+
           event.currentTarget.setPointerCapture(event.pointerId);
           drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }}
@@ -121,7 +123,7 @@ export default function EmbeddingPlot({
         onKeyDown={(event) => {
           if (event.key === "Home") setView(initial);
           else if (directions[event.key]) {
-            const [dx, dy] = directions[event.key];
+            const { dx, dy } = directions[event.key];
 
             rotate(dx * 0.14, dy * 0.14);
           } else return;
@@ -129,49 +131,63 @@ export default function EmbeddingPlot({
           event.preventDefault();
         }}
       >
-        <g className="plot-grid">
-          {ticks.map((t) => (
-            <g key={t}>
-              {line(project(-0.5, 0, t), project(1, 0, t))}
-              {line(project(t, 0, -0.5), project(t, 0, 1))}
+        <svg viewBox="0 0 460 310">
+          <g className="plot-grid">
+            {ticks.map((t) => (
+              <g key={t}>
+                {line(project(-0.5, 0, t), project(1, 0, t))}
+                {line(project(t, 0, -0.5), project(t, 0, 1))}
+              </g>
+            ))}
+          </g>
+          <g className="plot-axes">
+            {line(project(-0.5, 0, 0), project(1, 0, 0))}
+            {line(project(0, -0.45, 0), project(0, 1, 0))}
+            {line(project(0, 0, -0.5), project(0, 0, 1))}
+          </g>
+          {axes.map(({ x, y }, i) => (
+            <text className="plot-axis" key={i} x={x} y={y - 8}>
+              {["x₁", "x₂", "x₃"][i]}
+            </text>
+          ))}
+          {labeled.map((point) => (
+            <g key={point.word}>
+              <g className="plot-guide">{line(point, point.base)}</g>
+              {point.label.y !== point.y && (
+                <g className="plot-leader">
+                  {line(point, {
+                    x:
+                      point.label.x -
+                      Math.sign(point.label.x - point.x) * (point.label.width / 2 + 2),
+                    y: point.label.y,
+                  })}
+                </g>
+              )}
             </g>
           ))}
-        </g>
-        <g className="plot-axes">
-          {line(project(-0.5, 0, 0), project(1, 0, 0))}
-          {line(project(0, -0.45, 0), project(0, 1, 0))}
-          {line(project(0, 0, -0.5), project(0, 0, 1))}
-        </g>
-        {axes.map(({ x, y }, i) => (
-          <text className="plot-axis" key={i} x={x} y={y - 8}>
-            {["x₁", "x₂", "x₃"][i]}
-          </text>
-        ))}
-        {labeled.map((point) => (
-          <g key={point.word}>
-            <g className="plot-guide">{line(point, point.base)}</g>
-            {point.label.y !== point.y && (
-              <g className="plot-leader">
-                {line(point, {
-                  x:
-                    point.label.x -
-                    Math.sign(point.label.x - point.x) * (point.label.width / 2 + 2),
-                  y: point.label.y,
-                })}
-              </g>
-            )}
-          </g>
-        ))}
-        {labeled.map((point) => (
-          <g key={point.word}>
-            <circle cx={point.x} cy={point.y} r={4.6 + point.depth} />
-            <text x={point.label.x} y={point.label.y + 5}>
-              {point.word}
-            </text>
-          </g>
-        ))}
-      </svg>
+          {labeled.map((point) => (
+            <g key={point.word}>
+              <circle cx={point.x} cy={point.y} r={4.6 + point.depth} />
+              <text x={point.label.x} y={point.label.y + 5}>
+                {point.word}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
       <div className="plot-controls">
+        <div className="plot-rotation">
+          {Object.entries(directions).map(([key, { dx, dy, arrow }]) => (
+            <button
+              key={key}
+              type="button"
+              aria-label={`Rotate ${key.slice(5).toLowerCase()}`}
+              onClick={() => rotate(dx * 0.25, dy * 0.25)}
+            >
+              {arrow}
+            </button>
+          ))}
+        </div>
         <svg
           className="drag-hint"
           aria-hidden="true"

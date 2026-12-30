@@ -173,7 +173,8 @@ function useSteps() {
     const update = () => {
       // The passage crossing the reading line drives the figure in either direction.
       const rects = sections.map((section) => section.getBoundingClientRect());
-      const top = stacked.matches ? model.offsetHeight : 0;
+      // Use the stable grid row so collapsing the table cannot change the active step.
+      const top = stacked.matches ? rects[0].top - stage.getBoundingClientRect().top : 0;
       const readingLine = top + (innerHeight - top) * 0.45;
       // Let the first and last paragraphs take focus even on tall displays.
       const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;

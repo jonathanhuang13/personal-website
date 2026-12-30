@@ -55,6 +55,7 @@ function useStory() {
     let visible = sections;
     const mobile = matchMedia("(max-width:759px)");
     let last = "";
+    let top = 0;
     let projectionPin = 0;
     let pin = 0;
     let hold = 0;
@@ -62,7 +63,6 @@ function useStory() {
     function update() {
       if (!stage || !figure || !story || !wrapper || !attention) return;
 
-      const top = mobile.matches ? figure.offsetHeight : 0;
       const line = top + (innerHeight - top) * 0.44;
       const entering = stage.getBoundingClientRect().top < (mobile.matches ? top : line);
 
@@ -156,7 +156,10 @@ function useStory() {
     // Hold the entire column so the adjacent paragraphs stay in place too.
     const measure = () => {
       visible = sections.filter((s) => !s.closest("details:not([open])"));
-      const top = mobile.matches ? figure.offsetHeight : 0;
+      // The reading line stays fixed when the pinned figure changes height.
+      top = mobile.matches
+        ? story.getBoundingClientRect().top - stage.getBoundingClientRect().top
+        : 0;
       const center = top + (innerHeight - top) * 0.48;
 
       const pinFor = (section: HTMLElement) => {

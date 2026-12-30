@@ -35,3 +35,13 @@
     @apply text-interactive underline underline-offset-4;
   }
 }
+
+@media (max-width: 759px) {
+  /* Keep scrolling text behind an opaque gutter under every pinned figure. */
+  .stage :is(.model, .representation, .layer-figure) {
+    box-shadow:
+      0 20px 0 var(--color-paper),
+      0 24px 8px var(--color-paper),
+      0 -1.5rem 0 1.5rem var(--color-paper);
+  }
+}

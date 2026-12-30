@@ -278,7 +278,8 @@ export function Representation() {
     const track = stage?.closest<HTMLElement>(".token-scroll");
     const story = stage?.closest<HTMLElement>(".token-story");
     const sections = Array.from(stage?.querySelectorAll<HTMLElement>("[data-token]") ?? []);
-    const [, note, embedding, space, lookup] = sections;
+    const [words, note, embedding, space, lookup] = sections;
+    let top = 0;
     const dimensionNote = space.querySelector("aside");
     if (!visual || !stage || !track || !story || !note) return;
 
@@ -292,7 +293,6 @@ export function Representation() {
 
     const update = () => {
       const distance = pin - track.getBoundingClientRect().top;
-      const top = stacked.matches ? visual.offsetHeight : 0;
       const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;
 
       const line = top + (innerHeight - top) * 0.45;
@@ -332,7 +332,9 @@ export function Representation() {
     };
 
     const measure = () => {
-      const top = stacked.matches ? visual.offsetHeight : 0;
+      top = stacked.matches
+        ? words.getBoundingClientRect().top - stage.getBoundingClientRect().top
+        : 0;
       const noteTop = note.getBoundingClientRect().top - story.getBoundingClientRect().top;
       const focus = top + (innerHeight - top) * 0.48;
 

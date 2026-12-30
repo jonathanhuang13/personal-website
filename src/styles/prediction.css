@@ -355,6 +355,7 @@
 .prediction thead span {
   display: block;
   writing-mode: vertical-rl;
+  white-space: nowrap;
   transform: rotate(180deg);
   margin: auto;
 }
@@ -647,6 +648,13 @@
   .prediction-operation .flow-arrow {
     transform: rotate(-90deg);
     margin: 0 0.8em;
+  }
+  [data-summary="true"] .stream-label {
+    left: 16%;
+  }
+  [data-summary="true"] .stream-state {
+    left: 14%;
+    width: calc(var(--rail) - 14%);
   }
   .summary-layer .updates {
     top: 7%;

@@ -187,6 +187,12 @@
 .mlp-term {
   white-space: nowrap;
 }
+.mlp-equation[data-down="true"] + .mlp-caption .mlp-term {
+  display: inline-block;
+}
+.mlp-equation[data-down="true"] + .mlp-caption .mlp-term + .mlp-term {
+  margin-left: 0.25em;
+}
 @media (max-width: 759px) {
   .mlp-view {
     --gap: min(0.35svh, 3px);

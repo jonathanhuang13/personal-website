@@ -200,6 +200,10 @@
     --digit: min(2.96cqw, 12px);
     font-size: clamp(13px, 3.65cqw, 16px);
   }
+  .attention-map:has(.input-squares) {
+    height: auto;
+    min-height: calc(var(--panel) - 8px);
+  }
   .input-squares,
   .input-squares > span {
     gap: 1px;
@@ -448,6 +452,10 @@
     --gap: 2px;
     line-height: 1.15;
   }
+  [data-view="queries"] .attention-map[data-scores="true"] {
+    --cell: clamp(13px, 2.15svh, 18px);
+    --gap: 5px;
+  }
   .attention-map[data-scores="true"] .projection-output .dimension-tip button {
     min-height: 20px;
   }
@@ -492,16 +500,6 @@
 }
 .score-matrix[data-averaging="true"] button {
   cursor: default;
-}
-
-@media (max-width: 759px) {
-  .attention-map[data-scores="true"] .projection-input {
-    flex-direction: row;
-    gap: 1em;
-  }
-  .attention-map[data-scores="true"] .input-preview button {
-    flex-direction: row;
-  }
 }
 
 .weight-equations {
@@ -669,10 +667,6 @@
   .weight-equations {
     --cell: clamp(12px, 2.05svh, 19px);
     --gap: 2px;
-  }
-  .weight-equations .projection-input,
-  .weight-equations .input-preview button {
-    flex-direction: row;
   }
   .weight-equations .flow-shape {
     font-size: 13px;
@@ -1009,11 +1003,6 @@
   }
   .output-equation .matrix-equation {
     animation: country-in 260ms ease-out both;
-  }
-}
-@media (max-width: 759px), (max-height: 820px) {
-  .attention-output :is(.projection-input, .input-preview button) {
-    flex-direction: row;
   }
 }
 @media (max-width: 759px) {
