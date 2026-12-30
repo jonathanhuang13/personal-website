@@ -192,6 +192,7 @@ article:has(.bigram) :not(pre) > code {
 }
 .model thead span {
   writing-mode: vertical-rl;
+  white-space: nowrap;
   transform: rotate(180deg);
   display: block;
   margin: auto;
@@ -412,6 +413,19 @@ article:has(.bigram) :not(pre) > code {
   }
   .model {
     --row: min(1.65em, 2.1svh);
+  }
+  .bigram .model {
+    --row: clamp(1.35em, 2.1svh, 1.65em);
+    font-size: clamp(8px, 1.65svh, clamp(9px, 2.5vw, 12px));
+    height: auto;
+    /* Reserve the full twelve rows even while the table is expanding. */
+    min-height: max(min(40svh, 375px), calc(12 * var(--row) + 15em));
+    padding-block: 1.2em;
+    gap: 0.85em;
+    line-height: 1.25;
+  }
+  .bigram .model-title {
+    font-size: min(4cqw, 1.6em);
   }
   .story {
     font-size: 17px;
