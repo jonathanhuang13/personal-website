@@ -24,6 +24,10 @@
     min-height: 0;
     pointer-events: auto;
   }
+  .comparison:not([data-entered]) .story section,
+  .bigram:has(+ .transformer .comparison[data-entered]) .story section {
+    opacity: 0.36;
+  }
   .comparison:not([data-entered]) .model,
   .bigram:has(+ .transformer .comparison[data-entered]) .model {
     visibility: hidden;

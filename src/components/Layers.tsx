@@ -12,6 +12,7 @@ import Prediction from "./Prediction";
 import Mlp from "./Mlp";
 import { weights, vocabulary } from "./Transformer";
 import { add, attentionHead, mix, mlp, rotationRates } from "./layerMath";
+import { storyPointer } from "./storyPointer";
 import "../styles/layers.css";
 
 function averageWeights(tokens: string[], row: number) {
@@ -66,7 +67,7 @@ function useStory() {
       const line = top + (innerHeight - top) * 0.44;
       const entering = stage.getBoundingClientRect().top < (mobile.matches ? top : line);
 
-      stage.toggleAttribute("data-entered", entering);
+      stage.toggleAttribute("data-entered", pointer.entered(entering));
       let active = sections[0];
 
       for (const s of visible) {
@@ -74,6 +75,7 @@ function useStory() {
 
         if (start.getBoundingClientRect().top <= line + 1) active = s;
       }
+      active = pointer.section ?? active;
       const step = active.dataset.layer ?? "input";
       const rect = active.getBoundingClientRect();
       let second = step === "input" && line > rect.top + rect.height * 0.5;
@@ -187,6 +189,11 @@ function useStory() {
       update();
     };
 
+    const pointer = storyPointer(stage, (event) => {
+      update();
+      if (event) over(event);
+    });
+
     const observer = new ResizeObserver(measure);
 
     observer.observe(projection);
@@ -194,7 +201,7 @@ function useStory() {
 
     observer.observe(document.body);
     observer.observe(figure);
-    window.addEventListener("scroll", update);
+
     window.addEventListener("resize", measure);
     story.addEventListener("pointerover", over);
     story.addEventListener("pointerout", out);
@@ -251,7 +258,7 @@ function useStory() {
       window.removeEventListener("hashchange", revealTarget);
       groups.forEach((group) => group.removeEventListener("toggle", onToggle));
       observer.disconnect();
-      window.removeEventListener("scroll", update);
+      pointer.disconnect();
       window.removeEventListener("resize", measure);
       story.removeEventListener("pointerover", over);
       story.removeEventListener("pointerout", out);

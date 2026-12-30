@@ -2,6 +2,7 @@ import { createElement, useEffect, useLayoutEffect, useRef, useState } from "rea
 import Dimensions from "./Dimensions";
 import EmbeddingPlot from "./EmbeddingPlot";
 import { ProbabilityMatrix, table } from "./Bigram";
+import { storyPointer } from "./storyPointer";
 import "../styles/transformer.css";
 
 export const vocabulary = Object.keys(table);
@@ -51,9 +52,14 @@ export function Comparison() {
     const update = () => {
       const line = (innerHeight + (stacked.matches ? visual.offsetHeight : 0)) / 2;
 
-      stage.toggleAttribute("data-entered", sections[0].getBoundingClientRect().top <= line);
+      stage.toggleAttribute(
+        "data-entered",
+        pointer.entered(sections[0].getBoundingClientRect().top <= line),
+      );
       activate(
-        sections.find((section) => section.getBoundingClientRect().bottom > line) ?? sections[3],
+        pointer.section ??
+          sections.find((section) => section.getBoundingClientRect().bottom > line) ??
+          sections[3],
       );
     };
 
@@ -70,10 +76,11 @@ export function Comparison() {
       if (label) label.textContent = select.value;
     };
 
+    const pointer = storyPointer(stage, update);
     const observer = new ResizeObserver(update);
 
     observer.observe(visual);
-    window.addEventListener("scroll", update);
+
     window.addEventListener("resize", update);
     stage.addEventListener("focusin", interact);
     stage.addEventListener("input", interact);
@@ -81,7 +88,7 @@ export function Comparison() {
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", update);
+      pointer.disconnect();
       window.removeEventListener("resize", update);
       stage.removeEventListener("focusin", interact);
       stage.removeEventListener("input", interact);
@@ -299,7 +306,7 @@ export function Representation() {
       const lookupTop = lookup.getBoundingClientRect().top;
       const entering = heading.getBoundingClientRect().top <= innerHeight * 0.45;
 
-      article?.toggleAttribute("data-representing", entering);
+      article?.toggleAttribute("data-representing", pointer.entered(entering));
 
       let active = sections[0];
       if (distance >= hold * 0.22) active = note;
@@ -311,13 +318,15 @@ export function Representation() {
       if (
         lookupTop <= line ||
         (remaining < 85 && distance >= hold) ||
-        (lookupTop < innerHeight &&
-          lookup.matches(":focus-within, :has(button:hover,select:hover)"))
+        (lookupTop < innerHeight && lookup.matches(":focus-within"))
       )
         active = lookup;
 
-      const recap =
-        active === space && dimensionNote && dimensionNote.getBoundingClientRect().top <= line;
+      active = pointer.section ?? active;
+
+      const recap = pointer.section
+        ? pointer.recap
+        : active === space && dimensionNote && dimensionNote.getBoundingClientRect().top <= line;
 
       const next = recap ? "embedding" : (active.dataset.token ?? "words");
       if (stage.dataset.mode === next && active.hasAttribute("data-active")) return;
@@ -345,6 +354,7 @@ export function Representation() {
       update();
     };
 
+    const pointer = storyPointer(stage, update);
     const observer = new ResizeObserver(measure);
 
     const syncToken = () => {
@@ -358,19 +368,18 @@ export function Representation() {
     observer.observe(note);
     reduced.addEventListener("change", measure);
     window.addEventListener("resize", measure);
-    window.addEventListener("scroll", update);
+
     lookup.addEventListener("focusin", update);
-    lookup.addEventListener("pointerover", update);
+
     measure();
 
     return () => {
       observer.disconnect();
       reduced.removeEventListener("change", measure);
       window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", update);
+      pointer.disconnect();
       lookup.removeEventListener("change", syncToken);
       lookup.removeEventListener("focusin", update);
-      lookup.removeEventListener("pointerover", update);
     };
   }, []);
 

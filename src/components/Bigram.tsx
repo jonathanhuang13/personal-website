@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { storyPointer } from "./storyPointer";
 import "../styles/bigram.css";
 
 type Row = Record<string, number>;
@@ -181,18 +182,21 @@ function useSteps() {
       const first = rects[0];
       const last = rects[rects.length - 1];
 
-      const center = Math.max(
+      const scrollCenter = Math.max(
         last.top + last.height / 2 - remaining * 1.6,
         Math.min(readingLine, first.top + first.height / 2 + scrollY * 1.6),
       );
 
+      const selected = pointer.section;
+      const hovered = selected && rects[sections.indexOf(selected)];
+      const center = hovered ? hovered.top + hovered.height / 2 : scrollCenter;
       const index = rects.findIndex((rect) => rect.bottom > center);
       const current = index < 0 ? sections.length - 1 : index;
       const step = sections[current].dataset.step;
       if (!step) return;
 
       const rect = rects[current];
-      const progress = (trace.length * (center - rect.top)) / rect.height;
+      const progress = (trace.length * (scrollCenter - rect.top)) / rect.height;
       if (step !== "generate") {
         localFrame = null;
         distance = 0;
@@ -227,7 +231,7 @@ function useSteps() {
       stage.style.setProperty(
         "--token",
         String(
-          reduced.matches || localFrame !== null || progress < 0
+          reduced.matches || hovered || localFrame !== null || progress < 0
             ? 1
             : smooth((progress - frame) * 2.5),
         ),
@@ -243,6 +247,7 @@ function useSteps() {
       setView((old) => ({ ...old, step, frame }));
     };
 
+    const pointer = storyPointer(stage, update);
     const observer = new ResizeObserver(update);
 
     observer.observe(stage);
@@ -254,7 +259,6 @@ function useSteps() {
     button.addEventListener("click", run);
     reduced.addEventListener("change", update);
     window.addEventListener("resize", update);
-    window.addEventListener("scroll", update);
 
     return () => {
       observer.disconnect();
@@ -265,7 +269,7 @@ function useSteps() {
       button.removeEventListener("click", run);
       reduced.removeEventListener("change", update);
       window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update);
+      pointer.disconnect();
     };
   }, []);
 
