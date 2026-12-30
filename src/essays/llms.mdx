@@ -48,8 +48,8 @@ would you write a program that responds with <code>Paris</code>? LLMs do this by
 training a series of weights. When run through the model, these weights allow it
 to predict the next word.
 
-Before we dig into how LLMs work, though, it's worth understanding a simpler
-model for how you might predict the next word in a sentence.
+Before we dig into how LLMs work, though, it's worth understanding a different
+kind of model model for how you might predict the next word in a sentence.
 
 ## Bigram language model
 
@@ -306,9 +306,9 @@ The smallest [GPT-2][config] uses 768 numbers to represent each token.
 
 </div>
 
-<div class="stage layer-stage">
+<div class="stage layer-stage -mb-24">
 <Layers client:load />
-<div class="story">
+<div class="story pb-24">
 <div class="projection-hold">
 <div class="layer-prose">
 
@@ -923,7 +923,7 @@ likelihood of each token being the next token given our sentence
 
 </section>
 
-<section data-layer="prediction-summary">
+<section id="model-summary" data-layer="prediction-summary">
 
 ## Summary
 
@@ -941,18 +941,67 @@ uses an embedding dimension of 12,288 with 96 transformer layers.
 [Qwen4-35B][qwen] only has an embedding dimension of 2,048 with only 40
 transformer layers, but instead of using our standard MLP at the end of a
 transformer layer, it uses a **Mixture of Experts**, which replaces that one MLP
-with a collection of smaller MLPs called **experts**. Each expert has its own
-set of weights that the model learns during training. In Qwen4-35B, each of
-these layers has 256 experts to choose from, and a learned **router** uses each
+with a collection of smaller MLPs called experts. Each expert has its own set of
+weights that the model learns during training. In Qwen4-35B, each of these
+layers has 256 experts to choose from, and a learned **router** uses each
 token's current representation to choose eight of them
 
 </section>
 
+<section id="model-behavior" data-layer="prediction-summary-behavior">
+
+Understanding how LLMs work can help give intuition into what they are and why
+they can behave as they do:
+
+- **LLMs as compression algorithms.** Many researchers view LLMs as models that
+  [compress][compression] vast amounts of text because they learn to represent
+  patterns in that text in their weights. For example, [GPT-3][gpt3] was trained
+  on roughly 1,200 GB of text while its model size was about 350 GB. This
+  doesn't mean, however, that the model can perfectly reconstruct the original
+  training data.
+- **Hallucination.** LLMs generate text based on learned patterns and
+  probabilities, and as we've seen from our example logits, they may assign
+  non-zero probabilities to sequences that are not factually correct. These
+  tokens can still be selected during generation, leading to hallucinations.
+  Even if we always select the most likely next token, the model can still be
+  wrong.
+- **Early LLMs often**
+  [struggled](https://techcrunch.com/2024/08/27/why-ai-cant-spell-strawberry/)
+  to count the number of "r's" in "strawberry." Because a single token can
+  contain several letters, counting tokens won't tell us how many times a letter
+  appears.
+- **Repeating your instruction at the end of a prompt can improve accuracy.**
+  Say you ask an LLM to summarize a long article, followed by the article
+  itself. Because of causal masking, each token can only attend to itself and
+  the tokens that came before it. This means that when the model constructs the
+  representations of the tokens in your instruction, it hasn't seen the article
+  yet. By repeating your instruction at the end, you allow the model to
+  construct a representation of that same instruction that now incorporates
+  information from the entire article.
+
+</section>
+
+<section id="interpretability" data-layer="prediction-summary-interpretability">
+
+On the flip side, because LLMs rely on billions of learned weights, which are
+just numbers in the end, there are still many things we are still learning. For
+example, we can transform the final hidden representation into predictions for
+the next token, but does the intermediate residual stream carry meaningful
+information? It turns out, the answer is yes.
+[Researchers](https://transformer-circuits.pub/2026/workspace/) have shown that
+the residual stream does contain interpretable features and representations that
+contribute to the model's predictions. Similarly, how exactly are LLMs
+representing knowledge internally? Do embedding dimensions or neurons in the
+MLPs encode specific types of information? These are all active areas of
+research in understanding the inner workings of LLMs.
+
+</section>
 </div>
 </div>
 </div>
 </div>
 
-[config]: https://huggingface.co/openai-community/gpt2/blob/main/config.json
-[qwen]: https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json
+[config]: https://huggingface.co/openai-community/gpt2
+[qwen]: https://huggingface.co/Qwen/Qwen4-35B-A3B
 [gpt3]: https://arxiv.org/pdf/2005.14165#page=8
+[compression]: https://arxiv.org/abs/2309.10668

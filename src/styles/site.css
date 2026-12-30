@@ -20,7 +20,7 @@
     @apply outline-2 outline-offset-4 outline-interactive;
   }
   article :is(strong, b) {
-    font-weight: 700;
+    font-weight: 600;
   }
   article select {
     border-inline-end: 0.4em solid transparent;

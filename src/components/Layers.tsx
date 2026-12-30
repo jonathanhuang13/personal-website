@@ -522,7 +522,7 @@ export default function Layers() {
       });
     }
   }, [model, ref]);
-  const overview = step === "prediction-summary" || step === "prediction-behavior";
+  const overview = step.startsWith("prediction-summary");
   const showWeights = step === "equal-weights" || step === "zero-weights" || step === "weighted";
   const averages = tokens.map((_, i) => averageWeights(tokens, i));
   const last = tokens.length - 1;

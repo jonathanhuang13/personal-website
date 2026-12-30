@@ -40,6 +40,9 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
 .layer-stage .story li + li {
   margin-top: 0.5em;
 }
+#model-behavior li + li {
+  margin-top: 1rem;
+}
 .layer-stage .story button,
 .layer-figure select {
   font: inherit;
