@@ -280,6 +280,9 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
     height: auto;
     padding-block: 12px;
   }
+  .layer-figure:has(.unembedding[data-summary="false"]) {
+    height: auto;
+  }
   .layer-figure:has(.input-squares) {
     height: auto;
     padding-block: 4px;
@@ -633,16 +636,6 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   border-bottom: var(--stroke) solid currentColor;
   border-bottom-right-radius: var(--bend);
 }
-.write-path span {
-  position: absolute;
-  white-space: nowrap;
-  left: 48%;
-  bottom: 0;
-  transform: translate(-50%, calc(50% + var(--stroke) * 0.5));
-  padding: 0 0.4em;
-  background: var(--color-paper);
-  font-size: 0.8em;
-}
 .write-path::after {
   left: 0;
   bottom: calc(var(--stroke) * -0.5);
@@ -687,6 +680,9 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   padding-block: calc(0.26em + 1px);
 }
 .stream-state {
+  /* Neighboring matrix boxes overlap. Only the dimensions should catch the pointer. */
+  z-index: 1;
+  pointer-events: none;
   position: absolute;
   top: 83%;
   width: var(--rail);
@@ -695,6 +691,7 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   justify-items: center;
 }
 .stream-state .flow-shape {
+  pointer-events: auto;
   position: absolute;
   top: calc(100% + 0.15em);
   font-size: 0.85em;

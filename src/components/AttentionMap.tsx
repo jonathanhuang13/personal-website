@@ -314,8 +314,12 @@ export function PositionQuestion() {
       <div className="projection-fork" aria-hidden="true" />
       <ProjectionFormulas />
       <div className="projection-pair">
-        <span className="rotated-label query">?</span>
-        <span className="rotated-label key">?</span>
+        <span className="rotated-label query">
+          <span className="flow-arrow" aria-hidden="true" />?
+        </span>
+        <span className="rotated-label key">
+          <span className="flow-arrow" aria-hidden="true" />?
+        </span>
       </div>
       <div className="projection-fork score-join" aria-hidden="true" />
       <ScoreFormula step="rope-question" />
@@ -838,7 +842,7 @@ function HeadFlow({
           <ScoreFormula step="scaling" />
           <HeadShape matrix={model.scores} scores />
         </div>
-        <div className="head-line" aria-hidden="true" />
+        <span className="flow-arrow head-line" aria-hidden="true" />
         <div className="head-operation">
           <div>
             <WeightsFormula />
@@ -857,7 +861,7 @@ function HeadFlow({
         </div>
         {!stopAtHead && <HeadShape matrix={model.mixValues} />}
       </div>
-      {!stopAtHead && <div className="head-line" aria-hidden="true" />}
+      {!stopAtHead && <span className="flow-arrow head-line" aria-hidden="true" />}
     </div>
   );
 }
@@ -1222,6 +1226,7 @@ export default function AttentionMap({
             <>
               <ScoreFormula step="scaling" />
               <div className="softmax-line">
+                <span className="flow-arrow" aria-hidden="true" />
                 <WeightsFormula />
               </div>
             </>

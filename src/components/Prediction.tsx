@@ -43,7 +43,6 @@ function VocabularyTable({
   tokens,
   kind,
   cell,
-  part,
   inspect,
   select,
   showCaption = true,
@@ -52,7 +51,6 @@ function VocabularyTable({
   tokens: string[];
   kind: "goal" | "logits" | "probabilities";
   cell: Cell;
-  part: string;
   inspect?: (cell?: Cell) => void;
   select?: (cell: Cell) => void;
 }) {
@@ -67,7 +65,7 @@ function VocabularyTable({
   const label = { goal: "Our goal", logits: "Logits", probabilities: "Probabilities" }[kind];
 
   return (
-    <div className="vocab-matrix" data-kind={kind} data-highlighted={part === kind}>
+    <div className="vocab-matrix" data-kind={kind}>
       {goal && <div className="prediction-label">{label}</div>}
       <table
         aria-label={goal ? "Logits" : label}
@@ -150,36 +148,28 @@ export default function Prediction({
   step,
   tokens,
   part,
-  setHover,
 }: {
   children: ReactNode;
   summary: boolean;
   step: string;
   tokens: string[];
   part: string;
-  setHover: (part?: string) => void;
 }) {
   const [selected, setSelected] = useState(prediction);
   const [preview, setPreview] = useState<Cell & { step: string }>();
   const goal = step === "prediction-goal";
   const project = step === "prediction-logits";
   const next = step === "prediction-next" || summary;
-  const current = part === "paris" || part === "last-row" ? prediction : selected;
-  const cell = preview?.step === step ? preview : current;
+  const cell = preview?.step === step ? preview : selected;
   const { i, j } = cell;
 
   const word = vocabulary[j];
   const probability = probabilities[i][j];
   const percent = (100 * probability).toFixed(2);
-  const tableProps = { tokens, cell, part };
+  const tableProps = { tokens, cell };
 
   function inspect(position?: Cell) {
     setPreview(position && { ...position, step });
-  }
-
-  function inspectProbability(position?: Cell) {
-    inspect(position);
-    setHover(position && "probabilities");
   }
 
   if (goal) {
@@ -213,16 +203,30 @@ export default function Prediction({
     <div className="prediction unembedding" data-step={step} data-summary={summary}>
       {children}
       <div className="prediction-operation">
-        {summary && <span className="flow-arrow" aria-hidden="true" />}
-        <var>Logits</var> = <var className="input-matrix">H</var>
-        <var className="learned-weight">{weight}</var>
-        {summary && (
+        <span className="flow-arrow" aria-hidden="true" />
+        <span className="prediction-formula">
+          <var>Logits</var>
+          <span className="math-operator"> = </span>
+          <span>
+            <var className="input-matrix">H</var>
+            <var className="learned-weight">{weight}</var>
+          </span>
+        </span>
+        {!project && (
           <>
             <span className="flow-arrow" aria-hidden="true" />
-            <span>
-              softmax(<var>logits</var>)
+            <span className="prediction-formula">
+              {!summary && (
+                <>
+                  <var>Probabilities</var>
+                  <span className="math-operator"> = </span>
+                </>
+              )}
+              <span>
+                softmax(<var>logits</var>)
+              </span>
             </span>
-            <span className="flow-arrow" aria-hidden="true" />
+            {summary && <span className="flow-arrow" aria-hidden="true" />}
           </>
         )}
       </div>
@@ -259,13 +263,13 @@ export default function Prediction({
             {...tableProps}
             kind="probabilities"
             showCaption={!summary}
-            inspect={inspectProbability}
+            inspect={inspect}
             select={setSelected}
           />
           {!summary && (
             <>
               <MatrixEquals />
-              <span className="mlp-function" data-highlighted={part === "normalize"}>
+              <span className="mlp-function">
                 <span>softmax</span>
               </span>
               <span className="mlp-paren" aria-hidden="true" />
@@ -285,22 +289,26 @@ export default function Prediction({
                 <span className="learned-weight">{factor(unembed[k][j])}</span>
               </span>
             ))}{" "}
-            = <strong>{format(logits[i][j])}</strong>
+            <span className="math-operator">=</span> <strong>{format(logits[i][j])}</strong>
           </>
         )}
         {!project && !next && (
-          <>
-            <Fraction
-              top={
-                <>
-                  <var>e</var>
-                  <sup>{format(logits[i][j])}</sup>
-                </>
-              }
-              bottom={format(logits[i].reduce((sum, n) => sum + Math.exp(n), 0))}
-            />{" "}
-            ≈ <strong>{percent}%</strong>
-          </>
+          <span className="prediction-formula">
+            <span />
+            <span className="math-operator">=</span>
+            <span>
+              <Fraction
+                top={
+                  <>
+                    <var>e</var>
+                    <sup>{format(logits[i][j])}</sup>
+                  </>
+                }
+                bottom={format(logits[i].reduce((sum, n) => sum + Math.exp(n), 0))}
+              />{" "}
+              <span className="math-operator">≈</span> <strong>{percent}%</strong>
+            </span>
+          </span>
         )}
         {next && (
           <>

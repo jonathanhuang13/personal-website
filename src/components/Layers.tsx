@@ -445,7 +445,7 @@ function Flow({
               ) : (
                 !stacked && index !== 1 && <div className="opaque-layer">Transformer layer</div>
               )}
-              <div className="write-path">{!overview && <span>Update</span>}</div>
+              <div className="write-path" aria-hidden="true" />
               <span className="add-node" aria-label="Add update">
                 +
               </span>
@@ -635,13 +635,7 @@ export default function Layers() {
           <Flow final={step === "final-stream"} expanded={step === "parts"} x={x} tokens={tokens} />
         )}
         {step.startsWith("prediction-") && (
-          <Prediction
-            summary={overview}
-            step={step}
-            tokens={tokens}
-            part={part}
-            setHover={setHover}
-          >
+          <Prediction summary={overview} step={step} tokens={tokens} part={part}>
             <Flow
               stacked={!overview}
               overview={overview}

@@ -235,16 +235,27 @@ article:has(.bigram) :not(pre) > code {
   color: var(--color-muted);
   font-size: 0.9em;
 }
-.predictions {
+.predictions,
+.story-note {
   padding: 14px 16px;
   background: color-mix(in srgb, var(--color-ink) 4%, var(--color-paper));
   border-radius: 6px;
   font-size: clamp(16px, 1.6vw, 19px);
+}
+.story-note p {
+  margin-block: 8px;
+}
+.story-note .equation {
+  margin-block: 0.75em 0;
+  font-size: 0.85em;
+}
+.predictions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 12px;
 }
-.predictions figcaption {
+.predictions figcaption,
+.story-note-label {
   grid-column: 1 / -1;
   color: var(--color-muted);
   font: 12px/1.5 var(--font-mono);

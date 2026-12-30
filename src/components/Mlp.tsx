@@ -147,14 +147,14 @@ function MlpSummary({ model, part }: { model: ReturnType<typeof mlp>; part: stri
       }
     >
       <div className="mlp-flow">
-        <div className="head-line" />
+        <span className="flow-arrow head-line" aria-hidden="true" />
         <HiddenFormula />
         <Dimensions
           rows={model.active.length}
           columns={model.active[0].length}
           columnLabel={hidden}
         />
-        <div className="head-line" />
+        <span className="flow-arrow head-line" aria-hidden="true" />
       </div>
     </ResidualConnection>
   );
@@ -274,7 +274,7 @@ export default function Mlp({
       aria-label={activation ? "ReLU activation" : productName + " calculation"}
     >
       <Input input={input} tokens={tokens} selected={i} />
-      <div className="head-line" />
+      <span className="flow-arrow head-line" aria-hidden="true" />
       <div className="mlp-formula">
         {activation || projection ? (
           <HiddenFormula />
@@ -288,7 +288,7 @@ export default function Mlp({
       <div className="mlp-join">
         {projection && (
           <>
-            <div className="head-line" />
+            <span className="flow-arrow head-line" aria-hidden="true" />
             <var>
               <span className="output">Output</span> = <span className="mlp-active">h</span> {down}
             </var>

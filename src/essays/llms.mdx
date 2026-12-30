@@ -49,7 +49,7 @@ training a series of weights. When run through the model, these weights allow it
 to predict the next word.
 
 Before we dig into how LLMs work, though, it's worth understanding a different
-kind of model model for how you might predict the next word in a sentence.
+kind of model for how you might predict the next word in a sentence.
 
 ## Bigram language model
 
@@ -144,8 +144,8 @@ using its previous outputs as context for the next prediction.
 
 ### Problems with the bigram language model
 
-The obvious problem with this approach is that any sentence that ends in the
-word `is` will have the same probabilities. If our original sentence was
+The obvious problem with this approach is that any sequence that ends in the
+word `is` will have the same probabilities. If our original sequence was
 `The capital of Germany is`, it would still use the `is` row to generate the
 next token, and output `Paris`, 50% of the time.
 
@@ -897,7 +897,7 @@ resulting matrix **logits**:
 <Equation
   matrix
   tex={String.raw`
-    \mathit{logits} = \htmlClass{input-matrix}{H}\,
+    \mathit{Logits} = \htmlClass{input-matrix}{H}\,
     \htmlClass{learned-weight}{W_{\mathrm{unembed}}}
   `}
 />
@@ -906,20 +906,31 @@ resulting matrix **logits**:
 <section id="prediction-softmax" data-layer="prediction-softmax">
 
 Just like the scores we calculated in attention, they can be negative and they
-don't necessarily add up to 1. As such, we use
-{<button data-part="normalize"><strong>softmax</strong></button>} to turn those
-{<button data-part="logits">logits</button>} into
-{<button data-part="probabilities">probability scores</button>}, just like we
-did in the attention mechanism.
+don't necessarily add up to 1. As such, we use **softmax** to turn those logits
+into probability scores, just like we did in the attention mechanism.
+
+<aside class="story-note" aria-labelledby="softmax-note">
+  <div id="softmax-note" class="story-note-label">Softmax explained</div>
+
+Since logits can be negative, dividing each one by the sum of its row could give
+us negative probabilities. Softmax raises <var>e</var> to the power of each
+logit in the row <var>s</var>, then divides each positive result by the sum of
+all those results. The end result is a valid probability distribution.
+
+  <Equation
+    tex={String.raw`
+      \operatorname{softmax}(s)_i = \frac{e^{s_i}}{\sum_j e^{s_j}}
+    `}
+  />
+</aside>
 
 </section>
 <section id="next-token" data-layer="prediction-next">
 
 We now have a probability distribution over our vocabulary for each token in the
-sequence. The {<button data-part="last-row">last row</button>} tells us the
-likelihood of each token being the next token given our sentence
-`The capital of France is` and in our case, the most likely next token would be
-{<button data-part="paris"><code>Paris</code></button>}.
+sequence. The last row tells us the likelihood of each token being the next
+token given our sentence `The capital of France is` and in our case, the most
+likely next token would be `Paris`.
 
 </section>
 

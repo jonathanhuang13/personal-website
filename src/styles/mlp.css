@@ -142,8 +142,8 @@
   height: 3.3em;
 }
 .mlp-view .head-line {
-  height: 0.85em;
-  margin-block: 0.12em;
+  height: 0.66em;
+  margin-block: 0.12em 0.31em;
 }
 .mlp-equation {
   --digit-size: min(2.18cqw, 16px);
