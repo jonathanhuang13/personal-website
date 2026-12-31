@@ -278,6 +278,17 @@ and so we create an **embedding table** called <Weight />. The embedding table
 is a lookup that turns each token into a list of numbers, which are learned
 during training.
 
+<aside class="vocabulary-note">
+  You may wonder how we choose the values for the numbers in the embedding
+  matrix. These values aren't manually set. They are learned during the training
+  process through a method called **backpropagation**. We won't dig into
+  backprop in this article, but the key idea is that when a model makes a
+  prediction, you can calculate the error between the predicted output and the
+  actual output. This error is then used to adjust the values in the weight
+  matrix through differentiation and gradient descent. This is the same process
+  used for any weight matrix we will introduce throughout the article.
+</aside>
+
 </section>
 
 <section data-token="space">
