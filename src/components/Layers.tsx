@@ -12,6 +12,7 @@ import Prediction from "./Prediction";
 import Mlp from "./Mlp";
 import { weights, vocabulary } from "./Transformer";
 import { add, attentionHead, mix, mlp, rotationRates } from "./layerMath";
+import StageFigure from "./StageFigure";
 import { storyPointer } from "./storyPointer";
 import "../styles/layers.css";
 
@@ -582,7 +583,7 @@ export default function Layers() {
   }, [step, ref]);
 
   return (
-    <figure className="layer-figure" ref={ref} data-view={step}>
+    <StageFigure className="layer-figure" ref={ref} data-view={step}>
       <div className="layer-content">
         {(showEmbedding || averaging || showWeights) && (
           <>
@@ -702,7 +703,7 @@ export default function Layers() {
           />
         )}
       </div>
-    </figure>
+    </StageFigure>
   );
 }
 

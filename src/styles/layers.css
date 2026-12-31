@@ -11,8 +11,8 @@
   --shade: color-mix(in srgb, currentColor 10%, transparent);
   margin-top: 1rem;
 }
-.layer-stage:not([data-entered]) .layer-figure,
-article:has(.layer-stage[data-entered]) .representation {
+.layer-stage:not([data-entered]) .figure-panel,
+article:has(.layer-stage[data-entered]) .token-stage .figure-panel {
   visibility: hidden;
 }
 .layer-stage:not([data-entered]) .story section,
@@ -273,25 +273,7 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
 @media (max-width: 759px) {
   .layer-stage {
     --panel: clamp(290px, 46svh, 400px);
-    --reading: calc(var(--panel) * 0.56 + 44svh);
-    grid-template-rows: var(--panel) auto;
-  }
-  .layer-figure[data-view="attention"] {
-    height: auto;
-    padding-block: 12px;
-  }
-  .layer-figure:has(.unembedding[data-summary="false"]) {
-    height: auto;
-  }
-  .layer-figure:has(.input-squares) {
-    height: auto;
-    padding-block: 4px;
-  }
-  .layer-figure {
-    grid-area: 1/1;
-    top: 0;
-    z-index: 2;
-    background: var(--color-paper);
+    --reading: calc(var(--figure-height-mobile) * 0.56 + 44svh);
   }
   .layer-content {
     --line: min(2.12em, 3.1svh);

@@ -2,6 +2,7 @@ import { createElement, useEffect, useLayoutEffect, useRef, useState } from "rea
 import Dimensions from "./Dimensions";
 import EmbeddingPlot from "./EmbeddingPlot";
 import { ProbabilityMatrix, table } from "./Bigram";
+import StageFigure from "./StageFigure";
 import { storyPointer } from "./storyPointer";
 import "../styles/transformer.css";
 
@@ -35,7 +36,8 @@ export function Comparison() {
   useEffect(() => {
     const visual = figure.current;
     const stage = visual?.closest<HTMLElement>(".comparison");
-    if (!visual || !stage) return;
+    const panel = visual?.closest<HTMLElement>(".figure-panel");
+    if (!panel || !stage) return;
 
     const sections = Array.from(stage.querySelectorAll<HTMLElement>("section[data-example]"));
     const stacked = matchMedia("(max-width: 759px)");
@@ -50,7 +52,7 @@ export function Comparison() {
     };
 
     const update = () => {
-      const line = (innerHeight + (stacked.matches ? visual.offsetHeight : 0)) / 2;
+      const line = (innerHeight + (stacked.matches ? panel.offsetHeight : 0)) / 2;
 
       stage.toggleAttribute(
         "data-entered",
@@ -79,7 +81,7 @@ export function Comparison() {
     const pointer = storyPointer(stage, update);
     const observer = new ResizeObserver(update);
 
-    observer.observe(visual);
+    observer.observe(panel);
 
     window.addEventListener("resize", update);
     stage.addEventListener("focusin", interact);
@@ -110,7 +112,7 @@ export function Comparison() {
   };
 
   return (
-    <figure className="model" ref={figure} data-example={step}>
+    <StageFigure className="model" ref={figure} data-example={step}>
       <div className="prompt">
         {promptTokens.map((token, i) => {
           const word = token === "France" ? country : token;
@@ -176,7 +178,7 @@ export function Comparison() {
           </div>
         )}
       </figcaption>
-    </figure>
+    </StageFigure>
   );
 }
 
@@ -384,12 +386,12 @@ export function Representation() {
   }, []);
 
   return (
-    <figure className="representation" ref={figure}>
+    <StageFigure className="representation" ref={figure}>
       {(mode === "words" || mode === "pieces") && <Vocabulary subwords={mode === "pieces"} />}
       {mode === "space" && <EmbeddingPlot weights={weights} vocabulary={vocabulary} />}
       {mode === "embedding" && <Vectors />}
       {mode === "lookup" && <LookupDiagram selected={selected} />}
-    </figure>
+    </StageFigure>
   );
 }
 

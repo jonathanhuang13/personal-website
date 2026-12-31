@@ -420,41 +420,15 @@ article:has(.bigram) :not(pre) > code {
   padding: 4px 9px;
 }
 @media (max-width: 759px) {
-  .stage {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .model {
-    top: 0;
-    margin: 0;
-    height: clamp(180px, 40svh, 375px);
-    background: var(--color-paper);
-    z-index: 1;
-  }
-  .model {
-    min-height: 0;
     font-size: clamp(9px, 2.5vw, 12px);
   }
-  .model {
-    --row: min(1.65em, 2.1svh);
-  }
-  .bigram .stage {
-    --model-font: clamp(8px, 1.65svh, clamp(9px, 2.5vw, 12px));
-    --model-row: clamp(calc(1.35 * var(--model-font)), 2.1svh, calc(1.65 * var(--model-font)));
-    /* Keep the prose in place when generation collapses the table to one row. */
-    --full-table: calc(12 * var(--model-row) + 15 * var(--model-font));
-    grid-template-rows: minmax(max(min(40svh, 375px), var(--full-table)), auto) auto;
-  }
   .bigram .model {
-    --row: var(--model-row);
-    font-size: var(--model-font);
-    height: auto;
-    align-self: stretch;
-    padding-block: 1.2em;
-    gap: 0.85em;
+    font-size: clamp(8px, 1.65svh, clamp(9px, 2.5vw, 12px));
+    --row: clamp(1.35em, 1.8svh, 1.65em);
+    padding-block: 0.6em;
+    gap: 0.5em;
     line-height: 1.25;
-  }
-  .bigram .stage[data-mode="generate"] .model {
-    align-self: start;
   }
   .bigram .model-title {
     font-size: min(4cqw, 1.6em);

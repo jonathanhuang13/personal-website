@@ -125,7 +125,7 @@ tokens = tokenize("The capital of France is")
 while True:
     probabilities = predict_next_token(tokens)
     next_token = sample(probabilities)
-    if next_token == END:
+    if next_token == "END":
         break
     tokens.append(next_token)
 ```

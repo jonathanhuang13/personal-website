@@ -32,9 +32,9 @@
   .bigram:has(+ .transformer .comparison[data-entered]) .model {
     visibility: hidden;
   }
-  .comparison .model:is([data-example="bigram"], [data-example="weights"]) figcaption {
-    display: none;
-  }
+}
+.comparison .model:is([data-example="bigram"], [data-example="weights"]) figcaption {
+  display: none;
 }
 .comparison .context-table {
   display: grid;
@@ -174,8 +174,8 @@
     transition: opacity 180ms ease-out;
   }
 }
-.transformer[data-representing] .comparison .model,
-.transformer:not([data-representing]) .representation {
+.transformer[data-representing] .comparison .figure-panel,
+.transformer:not([data-representing]) .token-stage .figure-panel {
   visibility: hidden;
 }
 .representation {
@@ -540,26 +540,13 @@
   }
 }
 @media (max-width: 759px) {
-  .comparison .model figcaption {
-    min-height: calc(2.6em + 40px);
-  }
   .comparison .model {
-    height: clamp(314px, 46svh, 406px);
+    --row: min(1.6em, 1.8svh);
+    line-height: 1.25;
+    padding-block: 6px;
   }
   .token-stage {
     --token-panel: clamp(290px, 44svh, 360px);
-    grid-template-rows: clamp(190px, 48vw, 216px) auto;
-  }
-  .representation:has(.vocab-view) {
-    height: auto;
-    padding-block: 12px;
-  }
-  .representation {
-    grid-column: 1;
-    top: 0;
-    height: var(--token-panel);
-    z-index: 1;
-    background: var(--color-paper);
   }
   .representation > .vectors {
     --row-size: min(20px, (var(--token-panel) - 108px) / 12);

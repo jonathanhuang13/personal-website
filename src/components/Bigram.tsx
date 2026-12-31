@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import StageFigure from "./StageFigure";
 import { storyPointer } from "./storyPointer";
 import "../styles/bigram.css";
 
@@ -390,7 +391,7 @@ export default function Bigram() {
   const axis = sampling ? "Current word" : "Current token";
 
   return (
-    <figure ref={figure} className="model">
+    <StageFigure ref={figure} className="model">
       {tokens &&
         sentence &&
         createPortal(
@@ -420,7 +421,7 @@ export default function Bigram() {
       <figcaption>
         Each row shows the probabilities of the next {sampling ? "word" : "token"}
       </figcaption>
-    </figure>
+    </StageFigure>
   );
 }
 
