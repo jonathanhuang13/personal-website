@@ -9,6 +9,7 @@ export const collections = {
       title: z.string(),
       description: z.string(),
       date: z.iso.date(),
+      draft: z.boolean().default(false),
     }),
   }),
 };

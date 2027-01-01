@@ -21,6 +21,10 @@ statements.
 Create an MDX file in `src/essays`. The filename determines the URL. Use a quoted YYYY-MM-DD date in
 the front matter. The homepage lists posts newest first.
 
+Add `draft: true` to the front matter to preview an essay in `pnpm dev`. Production builds omit the
+essay from the homepage and skip generating its page. Remove the flag or set it to `false` to
+publish on the next deployment.
+
 Keep images alongside the essay and reference them with Markdown. For interactive figures, import a
 React component into MDX and use `client:visible`.
 

@@ -1,11 +1,9 @@
 ---
-import { getCollection } from "astro:content";
 import PublishDate from "../components/PublishDate.astro";
+import { getVisibleEssays } from "../essays";
 import Layout from "../layouts/Layout.astro";
 
-const essays = (await getCollection("essays")).sort((a, b) =>
-  b.data.date.localeCompare(a.data.date),
-);
+const essays = (await getVisibleEssays()).sort((a, b) => b.data.date.localeCompare(a.data.date));
 ---
 
 <Layout title="Jonathan Huang" description="Writing by Jonathan Huang.">

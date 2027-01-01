@@ -1,0 +1,132 @@
+---
+title: Training LLMs
+draft: true
+date: "2026-12-31"
+description:
+  How did we figure out what those weights should be though? This article
+  describes the process of updating the weights, mainly through a bit of
+  calculus.
+---
+
+import Equation from "../components/Equation.astro";
+import { lossEquations } from "../components/lossEquations";
+import Loss, { firstChance, probabilities } from "../components/Loss";
+
+export const Chance = () => (
+  <span className="log-rule">
+    (
+    <button data-chance="">
+      <var>P</var>(“capital” ∣ “The”) = {firstChance}
+    </button>
+    )
+  </span>
+);
+
+export const Pi = () => (
+  <var>
+    p<sub>i</sub>
+  </var>
+);
+
+export const Nll = () => (
+  <span className="log-rule">
+    −ln(
+    <Pi />)
+  </span>
+);
+
+<section class="training-intro" data-step="intro" data-active="">
+
+In “[How LLMs work](/llms/),” we discussed how LLMs use a series of weights and
+matrix multiplication to predict the next token. How did we figure out what
+those weights should be though? This article describes the process of updating
+the weights, mainly through a bit of calculus.
+
+</section>
+
+## Loss function
+
+<div class="training stage" data-mode="intro">
+<Loss client:load equations={lossEquations(probabilities)} />
+<div class="story">
+<section data-step="product">
+
+Before we update any weights, we first need one number to quantify how good our
+model is. One way to do this is by using the **maximum likelihood estimation
+(MLE)**. For every example in our training data, we can look at the probability
+of the correct answer. For example, if our training example was "The capital of
+France is Paris.", then given the input sequence, “The”, our model assigns a
+{firstChance} probability to “capital” as the next token. That is, <Chance /> or
+the probability of “capital” given “The” is {firstChance}.
+
+<aside class="vocabulary-note">
+  Note: In the example matrix, we show random probabilities. Later, when we walk
+  through the training process, we'll see how these probabilities are adjusted
+  to improve the model's predictions.
+</aside>
+
+Once we have the probabilities for each token in the sequence, we can then
+multiply all of them together to get the overall probability. The closer to
+100%, the better because that signifies that the model predicts the training
+data.
+
+</section>
+<section id="training-data" data-step="examples">
+<aside class="story-note" aria-labelledby="training-data-label">
+  <div id="training-data-label" class="story-note-label">Training data</div>
+
+In practice, training data is constructed by taking large swaths of text, and
+breaking it up into training examples. Given some text like “The capital of
+France is Paris.”, we can break this up into examples like the ones shown here.
+
+To get all the maximum likelihood estimates, we calculate the probability of the
+correct next token for each training example and then multiply them together.
+
+\*The input and output are tokens, which aren’t necessarily words
+
+</aside>
+
+</section>
+<section data-step="log">
+
+The problem with the maximum likelihood estimation is that once you multiply
+decimals together, the numbers get too small. Thus, instead of using the
+probability directly, we use the log of that probability. The log function makes
+it so every number is negative. Small probabilities have large negative log
+numbers.
+
+<figure class="log-plot">
+  <Equation tex={String.raw`\ln(x)`} />
+  <div data-curve="" />
+  <figcaption>
+    For 0 &lt; <var>x</var> &lt; 1, ln(<var>x</var>) is negative. Smaller values
+    of <var>x</var> have more negative logarithms.
+  </figcaption>
+</figure>
+
+Log also has a property where <span class="log-rule">log(<var>ab</var>) =
+log(<var>a</var>) + log(<var>b</var>)</span>. We can now add logs instead of
+multiply probabilities. With this change, the goal is to now maximize the log
+likelihood.
+
+</section>
+<section data-step="loss">
+
+By convention, though, we want a loss function (e.g. we want to minimize loss).
+Maximizing the log likelihood is the same as minimizing the negative log
+likelihood, and so we can now calculate the loss of a particular training
+example with <Nll />, where <Pi /> is the probability of the correct token.
+
+After summing our negative log probabilities together, we now we have our **loss
+function**. Mathematically, it looks like
+
+<Equation tex={String.raw`L=-\sum_{i=1}\ln(p_i)`} />
+
+<aside class="vocabulary-note">
+  In practice, we use natural log because it makes differentiating this easier
+  during backprop (described below).
+</aside>
+
+</section>
+</div>
+</div>

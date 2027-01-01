@@ -1,0 +1,326 @@
+.training-intro {
+  max-width: var(--story-width, 100%);
+}
+.training-intro:not([data-active]),
+.training.stage .story section:not([data-active]) {
+  opacity: 0.36;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .training-intro {
+    transition: opacity 180ms ease-out;
+  }
+}
+.training {
+  --wash: color-mix(in srgb, var(--color-interactive) 10%, transparent);
+  --accent: var(--color-interactive);
+}
+.training .story {
+  padding-bottom: max(0px, 60svh - 310px);
+}
+.training button[data-chance] {
+  background: transparent;
+  font: inherit;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.18em;
+}
+.log-rule {
+  white-space: nowrap;
+}
+.loss-figure {
+  position: sticky;
+  top: max(0px, 50svh - min(17vw, 220px));
+  grid-area: 1/2;
+  container-type: inline-size;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.loss-figure table {
+  width: 98%;
+  table-layout: fixed;
+  font-size: min(3cqw, 17px);
+  margin: auto;
+}
+.loss-figure th {
+  font: 0.94em/1.35 var(--font-mono);
+  text-align: left;
+}
+.distribution caption {
+  padding-left: 14%;
+  padding-bottom: 1.25em;
+  font-size: min(3.8cqw, 19px);
+}
+.distribution th:first-child {
+  width: 14%;
+}
+.loss-figure thead th {
+  vertical-align: bottom;
+  padding-bottom: 0.4em;
+}
+.distribution th span {
+  display: block;
+  margin: auto;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+.distribution tbody {
+  position: relative;
+}
+.distribution tbody::before,
+.distribution tbody::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 0.45em;
+  border-block: 1px solid;
+  pointer-events: none;
+}
+.distribution tbody::before {
+  left: calc(14% - 0.3em);
+  border-left: 1px solid;
+}
+.distribution tbody::after {
+  right: -0.3em;
+  border-right: 1px solid;
+}
+.loss-figure button {
+  border-radius: 0.28em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.loss-figure td button {
+  width: 100%;
+  height: 1.62em;
+}
+.distribution td button {
+  font-size: 0.93em;
+  height: 1.9em;
+}
+.loss-figure [data-target="true"] button,
+.loss-figure tr[data-lit="true"] {
+  background: var(--wash);
+}
+.loss-figure [data-lit="true"] th,
+.loss-figure th[data-lit="true"],
+.loss-figure [data-target="true"] button {
+  color: var(--accent);
+}
+.loss-figure [data-lit="true"] [data-target="true"] button,
+.loss-figure button[data-lit="true"] {
+  background: var(--accent);
+  color: var(--color-paper);
+}
+.loss-figure td button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.loss-figure figcaption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  margin-top: 3cqw;
+  align-items: start;
+}
+.training-caption {
+  grid-area: 1/1;
+  padding-top: min(3cqw, 16px);
+  font-size: min(4cqw, 16px);
+  color: var(--color-muted);
+  text-align: center;
+}
+.terms {
+  grid-area: 1/1;
+  display: grid;
+  width: 100%;
+  grid-template-columns: 39% max-content minmax(0, 1fr);
+  row-gap: 0.65em;
+  align-items: baseline;
+  column-gap: 0.3em;
+  font-size: min(2.45cqw, 16px);
+  line-height: 1.6;
+}
+.terms > :first-child {
+  justify-self: end;
+}
+.terms[aria-label="Maximum likelihood"] {
+  font-size: min(3.1cqw, 17px);
+}
+.equals {
+  grid-column: 2;
+}
+.factors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.factors > span {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.terms button {
+  padding: 0 0.12em;
+  color: var(--accent);
+}
+.terms math {
+  font-family: "STIX Two Math", "Cambria Math", math;
+}
+.terms[inert],
+.training-caption[inert] {
+  opacity: 0;
+  translate: 0 0.4em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terms,
+  .training-caption {
+    transition:
+      opacity 180ms ease,
+      translate 230ms ease;
+  }
+}
+.training .log-plot .equation {
+  margin: 0;
+  font-size: 0.82em;
+}
+.training [data-step="loss"] .equation {
+  font-size: 0.88em;
+}
+.log-plot {
+  margin: 1em auto;
+  max-width: 410px;
+}
+.log-plot figcaption {
+  font-size: 0.75em;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--color-muted);
+}
+.curve,
+[data-curve] {
+  position: relative;
+  aspect-ratio: 400/238;
+}
+.curve svg {
+  fill: currentColor;
+  font: 13px var(--font-mono);
+}
+.curve input {
+  position: absolute;
+  inset: 0 auto 0 20%;
+  width: 72.5%;
+  height: 100%;
+  opacity: 0;
+  cursor: crosshair;
+}
+.curve:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+@media (max-width: 759px) {
+  .training.stage {
+    grid-template-columns: minmax(0, 1fr);
+    --figure-height-mobile: min(76vw, 39svh);
+  }
+  .training .story {
+    padding-bottom: max(0px, 42svh - 310px);
+  }
+}
+
+.loss-tables {
+  display: grid;
+}
+.loss-tables > * {
+  grid-area: 1/1;
+  align-self: center;
+}
+.loss-tables [inert] {
+  opacity: 0;
+  translate: 0 0.45em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loss-tables > * {
+    transition:
+      opacity 180ms ease,
+      translate 250ms ease;
+  }
+}
+.loss-figure .examples {
+  table-layout: auto;
+  white-space: nowrap;
+  font: min(3.1cqw, 16px)/1.8 var(--font-mono);
+}
+.examples thead th {
+  font: 1.05em/1.4 var(--font-serif);
+  color: var(--color-muted);
+}
+.examples :is(th, td):not(:first-child) {
+  text-align: center;
+}
+.examples tbody tr {
+  cursor: pointer;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.examples tbody td {
+  color: var(--accent);
+}
+.examples tbody button {
+  font: inherit;
+}
+.examples tr[data-lit="true"] button {
+  background: var(--accent);
+  color: var(--color-paper);
+}
+
+.training button[data-chance] {
+  white-space: nowrap;
+}
+.sentence-divider {
+  position: relative;
+  display: flex;
+  width: max-content;
+  gap: 1ch;
+  margin: 0 auto 0.6em;
+  padding-block: 0.8em;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  font: min(3.95cqw, 19px)/1.5 var(--font-mono);
+}
+.sentence-divider [data-future="true"] {
+  color: var(--color-muted);
+}
+.sentence-divider [data-next="true"] {
+  color: var(--accent);
+  background: var(--wash);
+  border-radius: 0.2em;
+}
+.sentence-divider i {
+  position: absolute;
+  top: 0.5em;
+  bottom: 0.5em;
+  width: 2px;
+  background: var(--accent);
+  translate: -50% 0;
+}
+.sentence-divider i::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 50%;
+  width: 0.55em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sentence-divider i {
+    transition: left 140ms ease-out;
+  }
+}
+#training-data {
+  scroll-margin-top: min(20svh, 140px);
+}
+@media (max-width: 759px) {
+  #training-data {
+    scroll-margin-top: calc(var(--figure-height-mobile) + 8px);
+  }
+}

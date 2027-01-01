@@ -1,10 +1,11 @@
 ---
-import { getCollection, render, type CollectionEntry } from "astro:content";
+import { render, type CollectionEntry } from "astro:content";
 import PublishDate from "../components/PublishDate.astro";
+import { getVisibleEssays } from "../essays";
 import Layout from "../layouts/Layout.astro";
 
 export async function getStaticPaths() {
-  return (await getCollection("essays")).map((essay) => ({
+  return (await getVisibleEssays()).map((essay) => ({
     params: { id: essay.id },
     props: { essay },
   }));
