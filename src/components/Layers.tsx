@@ -497,9 +497,18 @@ function Flow({
   );
 }
 
-export default function Layers() {
-  const { ref, step, second, pair, part, setHover, country, setChoice, tokens, row, setRow } =
-    useStory();
+export default function Layers({
+  display,
+}: {
+  display?: { step: string; part: string; country: number; select: (value: number) => void };
+} = {}) {
+  const story = useStory();
+  const { ref, second, pair, setHover, row, setRow } = story;
+
+  const { step, part, country } = display ?? story;
+
+  const setChoice = display?.select ?? story.setChoice;
+  const tokens = useMemo(() => [0, 1, 2, country, 5].map((id) => vocabulary[id]), [country]);
 
   const [headCell, setHeadCell] = useState({ i: tokens.length - 1, j: 0 });
   const [word, setWord] = useState<Word>("dog");

@@ -97,6 +97,21 @@ export function Comparison() {
     };
   }, []);
 
+  return <ComparisonFigure {...{ figure, step, prefix, selection, setSelection }} />;
+}
+export function ComparisonFigure({
+  figure,
+  step,
+  prefix,
+  selection,
+  setSelection,
+}: {
+  figure?: React.Ref<HTMLElement>;
+  step: string;
+  prefix: string;
+  selection: string;
+  setSelection: (value: string) => void;
+}) {
   const country = step === "context" || step === "weights" ? selection : "France";
   const germany = country === "Germany";
   const city = germany ? "Berlin" : "Paris";
@@ -289,7 +304,7 @@ export function Representation() {
     const sections = Array.from(stage?.querySelectorAll<HTMLElement>("[data-token]") ?? []);
     const [words, note, embedding, space, lookup] = sections;
     let top = 0;
-    const dimensionNote = space.querySelector("aside");
+    const dimensionNote = space?.querySelector("aside");
     if (!visual || !stage || !track || !story || !note) return;
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -385,6 +400,17 @@ export function Representation() {
     };
   }, []);
 
+  return <RepresentationFigure {...{ figure, mode, selected }} />;
+}
+export function RepresentationFigure({
+  figure,
+  mode,
+  selected,
+}: {
+  figure?: React.Ref<HTMLElement>;
+  mode: string;
+  selected: number;
+}) {
   return (
     <StageFigure className="representation" ref={figure}>
       {(mode === "words" || mode === "pieces") && <Vocabulary subwords={mode === "pieces"} />}

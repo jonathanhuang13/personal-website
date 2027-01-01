@@ -11,6 +11,7 @@
   }
 }
 .training {
+  --training-math: "STIX Two Math", "Cambria Math", math;
   --wash: color-mix(in srgb, var(--color-interactive) 10%, transparent);
   --accent: var(--color-interactive);
 }
@@ -123,10 +124,6 @@
 }
 .training-caption {
   grid-area: 1/1;
-  padding-top: min(3cqw, 16px);
-  font-size: min(4cqw, 16px);
-  color: var(--color-muted);
-  text-align: center;
 }
 .terms {
   grid-area: 1/1;
@@ -162,8 +159,8 @@
   padding: 0 0.12em;
   color: var(--accent);
 }
-.terms math {
-  font-family: "STIX Two Math", "Cambria Math", math;
+.training :is(math, var, .log-rule, .function-title, #chain-rule em) {
+  font-family: var(--training-math);
 }
 .terms[inert],
 .training-caption[inert] {
@@ -178,22 +175,17 @@
       translate 230ms ease;
   }
 }
-.training .log-plot .equation {
+.training .story .log-plot .equation {
   margin: 0;
   font-size: 0.82em;
 }
-.training [data-step="loss"] .equation {
-  font-size: 0.88em;
+.training .story :is(.equation, .display-matrix) {
+  font-size: 0.73em;
 }
 .log-plot {
+  container-type: inline-size;
   margin: 1em auto;
   max-width: 410px;
-}
-.log-plot figcaption {
-  font-size: 0.75em;
-  line-height: 1.35;
-  text-align: center;
-  color: var(--color-muted);
 }
 .curve,
 [data-curve] {

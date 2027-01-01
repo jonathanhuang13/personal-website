@@ -36,6 +36,13 @@
   }
 }
 
+.viz-caption {
+  padding-top: clamp(12px, 3.5cqw, 20px);
+  font: clamp(12px, 3.5cqw, 15px)/1.35 var(--font-serif);
+  text-align: center;
+  color: var(--color-muted);
+}
+
 .figure-panel {
   display: contents;
 }

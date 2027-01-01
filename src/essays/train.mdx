@@ -8,9 +8,13 @@ description:
   calculus.
 ---
 
+import { h } from "../components/DerivativePlot";
+import ChainDerivatives from "../components/ChainDerivatives.astro";
 import Equation from "../components/Equation.astro";
-import { lossEquations } from "../components/lossEquations";
+import { chainEquations, lossEquations } from "../components/lossEquations";
 import Loss, { firstChance, probabilities } from "../components/Loss";
+
+export const chain = chainEquations();
 
 export const Chance = () => (
   <span className="log-rule">
@@ -19,6 +23,12 @@ export const Chance = () => (
       <var>P</var>(“capital” ∣ “The”) = {firstChance}
     </button>
     )
+  </span>
+);
+
+export const Fx = () => (
+  <span className="log-rule">
+    <var>f</var>(<var>x</var>)
   </span>
 );
 
@@ -47,7 +57,7 @@ the weights, mainly through a bit of calculus.
 ## Loss function
 
 <div class="training stage" data-mode="intro">
-<Loss client:load equations={lossEquations(probabilities)} />
+<Loss client:load chain={chain} equations={lossEquations(probabilities)} />
 <div class="story">
 <section data-step="product">
 
@@ -98,16 +108,17 @@ numbers.
 <figure class="log-plot">
   <Equation tex={String.raw`\ln(x)`} />
   <div data-curve="" />
-  <figcaption>
+  <figcaption class="viz-caption">
     For 0 &lt; <var>x</var> &lt; 1, ln(<var>x</var>) is negative. Smaller values
     of <var>x</var> have more negative logarithms.
   </figcaption>
 </figure>
 
-Log also has a property where <span class="log-rule">log(<var>ab</var>) =
-log(<var>a</var>) + log(<var>b</var>)</span>. We can now add logs instead of
-multiply probabilities. With this change, the goal is to now maximize the log
-likelihood.
+Importantly, log also has a property called the **product rule of
+logarithms**,where <span class="log-rule">log(<var>ab</var>) =
+log(<var>a</var>) + log(<var>b</var>)</span>. Instead of multiplying
+probabilities directly, we now add log probabilities. With this change, the goal
+is to now maximize the log likelihood.
 
 </section>
 <section data-step="loss">
@@ -128,5 +139,66 @@ function**. Mathematically, it looks like
 </aside>
 
 </section>
+<section data-step="backprop">
+
+## Backpropagation
+
+We now have a single number that describes how well our model does. It depends
+on the probabilities the model assigns, which in turn depend on the weights of
+the model. The next step is to differentiate that loss with respect to every
+weight and then update them.
+
+</section>
+<details class="differentiation" open>
+<summary>
+  <h3 id="quick-aside-on-differentiation">Quick aside on differentiation</h3>
+</summary>
+<section data-step="derivative">
+
+Remember that derivatives tell you how much the result will change if an input
+changes. Given some function, <Fx />, we can approximate the derivative with
+
+<Equation
+  tex={String.raw`\frac{d}{dx} f(x) \approx \frac{f(x + ${h}) - f(x)}{${h}}`}
+/>
+
+The derivative is really just the slope of the function at the
+point <var>x</var>. Instead of doing this calculation, we can use the **power
+rule** and bring the power to the front and subtract 1 from the exponent.
+Mathematically, that is:
+
+<Equation tex={String.raw`\frac{d}{dx}(x^n) = nx^{n-1}`} />
+
+</section>
+<section id="chain-rule" data-step="chain">
+
+Functions, however, can depend on other functions. If a new function, _L_,
+depends on _y_ and _y_ depends on _x_, how fast does our function change with
+respect to _x_? The **chain rule** tells us to multiply the two rates of change.
+
+<Equation tex={String.raw`\frac{dL}{dx} = \frac{dL}{dy} \cdot \frac{dy}{dx}`} />
+
+For example, let’s say that
+
+<Equation
+  tex={String.raw`L=2 \cdot f \cdot d, \qquad d = c + e, \qquad e = a \cdot b`}
+/>
+
+How does changing _a_ affect _L_? Let’s work backwards.
+
+<ChainDerivatives />
+
+Chain rule will be important because our loss function depends on _a lot_ of
+weights, many in different layers, and we will need to apply the chain rule to
+figure out how each weight affects the loss.
+
+<aside class="vocabulary-note">
+  Each derivative we calculate with respect to L is called a **gradient**, or
+  **grad** for short. Because some gradients will be used multiple times, we
+  generally store them and reuse them to avoid redundant calculations.
+</aside>
+
+</section>
+</details>
 </div>
 </div>

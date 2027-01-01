@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { lossEquations } from "./lossEquations";
+import ChainGraph from "./ChainGraph";
+import type { chainEquations, lossEquations } from "./lossEquations";
+import DerivativePlot from "./DerivativePlot";
 import StageFigure from "./StageFigure";
 import { storyPointer } from "./storyPointer";
 import "../styles/bigram.css";
@@ -192,11 +194,19 @@ function SentenceDivider({ index, select }: { index: number; select: (i: number)
 
 type Inspection = { row: number; cell?: number };
 
-export default function Loss({ equations }: { equations: ReturnType<typeof lossEquations> }) {
+export default function Loss({
+  equations,
+  chain,
+}: {
+  chain: ReturnType<typeof chainEquations>;
+  equations: ReturnType<typeof lossEquations>;
+}) {
   const figure = useRef<HTMLElement>(null);
   const [plot, setPlot] = useState<HTMLElement | null>(null);
   const [mode, setMode] = useState("intro");
-  const step = Math.max(0, ["product", "log", "loss"].indexOf(mode));
+  const hideMatrix = mode === "derivative" || mode === "chain";
+  const step = ["product", "log", "loss"].indexOf(mode);
+  const equation = mode === "backprop" || hideMatrix ? 2 : Math.max(0, step);
   const [preview, setPreview] = useState<Inspection>();
   const [selection, setSelection] = useState<Inspection>();
   const [chosen, setChosen] = useState<number>();
@@ -210,12 +220,17 @@ export default function Loss({ equations }: { equations: ReturnType<typeof lossE
     if (!stage || !article) return;
 
     const sections = Array.from(article.querySelectorAll<HTMLElement>("[data-step]"));
+    const aside = stage.querySelector<HTMLDetailsElement>(".differentiation");
+    const mainSteps = sections.filter((section) => !aside?.contains(section));
+    const derivative = aside?.querySelector<HTMLElement>('[data-step="derivative"]');
     const chance = stage.querySelector("button[data-chance]");
 
     setPlot(stage.querySelector("[data-curve]"));
     const pointer = storyPointer(article, update);
 
     function update(event?: Event) {
+      if (event?.type === "focusin" && figure.current?.contains(event.target as Node)) return;
+
       const line = innerHeight * (matchMedia("(max-width:759px)").matches ? 0.61 : 0.44);
 
       const focused =
@@ -223,17 +238,20 @@ export default function Loss({ equations }: { equations: ReturnType<typeof lossE
           ? event.target.closest<HTMLElement>("[data-step]")
           : null;
 
+      const requested = event?.type === "toggle" ? derivative : (focused ?? pointer.section);
+
+      const visible = aside?.open ? sections : mainSteps;
+
       const current =
-        focused ??
-        pointer.section ??
-        sections.find((section) => {
+        (requested && visible.includes(requested) ? requested : null) ??
+        visible.find((section) => {
           // The intro has no pinned figure, so keep it in focus closer to the top.
           const threshold =
             section.dataset.step === "intro" ? Math.min(240, innerHeight * 0.28) : line;
 
           return section.getBoundingClientRect().bottom > threshold;
         }) ??
-        sections[sections.length - 1];
+        visible[visible.length - 1];
 
       sections.forEach((section) => section.toggleAttribute("data-active", section === current));
       if (stage) stage.dataset.mode = current.dataset.step;
@@ -249,6 +267,7 @@ export default function Loss({ equations }: { equations: ReturnType<typeof lossE
       setSelection({ row: 0 });
     };
 
+    aside?.addEventListener("toggle", update);
     chance?.addEventListener("pointerenter", inspect);
     chance?.addEventListener("pointerleave", clear);
     chance?.addEventListener("focus", inspect);
@@ -262,6 +281,7 @@ export default function Loss({ equations }: { equations: ReturnType<typeof lossE
       pointer.disconnect();
       article.removeEventListener("focusin", update);
       window.removeEventListener("resize", update);
+      aside?.removeEventListener("toggle", update);
       chance?.removeEventListener("pointerenter", inspect);
       chance?.removeEventListener("pointerleave", clear);
       chance?.removeEventListener("focus", inspect);
@@ -287,7 +307,7 @@ export default function Loss({ equations }: { equations: ReturnType<typeof lossE
 
   return (
     <StageFigure ref={figure} className="loss-figure">
-      <div className="loss-tables">
+      <div className="loss-tables" inert={hideMatrix}>
         <table className="distribution" inert={mode === "examples"}>
           <caption>Next-token probabilities</caption>
           <thead>
@@ -350,8 +370,10 @@ export default function Loss({ equations }: { equations: ReturnType<typeof lossE
           </table>
         </div>
       </div>
-      <figcaption>
-        <span className="training-caption" inert={mode !== "examples"}>
+      <DerivativePlot active={mode === "derivative"} />
+      <ChainGraph active={mode === "chain"} equations={chain} />
+      <figcaption inert={hideMatrix}>
+        <span className="training-caption viz-caption" inert={mode !== "examples"}>
           Each row is an example in the training data set
         </span>
         {equations.map(({ label, start, equals, prefix, terms, operator, suffix, end }, index) => (
@@ -359,7 +381,7 @@ export default function Loss({ equations }: { equations: ReturnType<typeof lossE
             className="terms"
             key={label}
             aria-label={label}
-            inert={mode === "examples" || step !== index}
+            inert={mode === "examples" || equation !== index}
           >
             <span dangerouslySetInnerHTML={{ __html: start }} />
             <span className="equals" dangerouslySetInnerHTML={{ __html: equals }} />

@@ -79,6 +79,40 @@
   font-size: 1.22em;
   line-height: 1.3;
 }
+.story details > summary > h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.story details > summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-left: -1.2em;
+  padding-left: 1.2em;
+  padding-block: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.story details > summary::-webkit-details-marker {
+  display: none;
+}
+.story details > summary::before {
+  content: "";
+  position: absolute;
+  left: 0.2em;
+  /* Center the visible strokes on Newsreader’s letterforms. */
+  top: calc(50% - 0.1em);
+  translate: 0 -50%;
+  width: 0.45em;
+  height: 0.45em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.story details[open] > summary::before {
+  translate: 0 -80%;
+  transform: rotate(45deg);
+}
 .story li > p {
   margin: 0;
 }
@@ -93,12 +127,12 @@
 .vocabulary-note p {
   margin: 0;
 }
-article:has(.bigram) :not(pre) > code,
+article:has(.bigram, .manuscript) :not(pre) > code,
 .comparison select[name="prefix"] {
   font-family: var(--font-mono);
   font-size: 0.82em;
 }
-article:has(.bigram) :not(pre) > code {
+article:has(.bigram, .manuscript) :not(pre) > code {
   color: light-dark(#233960, #d3e1ff);
   background: light-dark(#edf1fa, #293141);
   border-radius: 3px;

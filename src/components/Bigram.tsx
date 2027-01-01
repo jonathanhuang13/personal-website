@@ -7,7 +7,7 @@ import "../styles/bigram.css";
 type Row = Record<string, number>;
 type Probabilities = Record<string, Row>;
 
-const words: Probabilities = {
+export const words: Probabilities = {
   The: { capital: 1 },
   capital: { of: 1 },
   of: { France: 0.4, Germany: 0.4, Paris: 0.1, Berlin: 0.05, Rome: 0.05 },
@@ -32,7 +32,7 @@ export const table: Probabilities = {
 
 const unseenPair = "Paris is";
 
-const pairs: Probabilities = {
+export const pairs: Probabilities = {
   "The capital": words.capital,
   "capital of": words.of,
   "of France": words.France,
@@ -50,7 +50,7 @@ function decimal(value: number) {
   return Number.isInteger(value) ? value.toFixed(1) : String(value);
 }
 
-function sample(row: Row) {
+export function sample(row: Row) {
   let draw = Math.random();
 
   for (const [token, probability] of Object.entries(row)) {
@@ -61,7 +61,7 @@ function sample(row: Row) {
 }
 
 // Line numbers in the article's Python block, in execution order.
-const trace = [
+export const trace = [
   { pass: 0, line: 0 },
   { pass: 0, line: 1 },
   ...[0, 1, 2].flatMap((pass) => [3, 4, 5, 6, pass === 2 ? 7 : 8].map((line) => ({ pass, line }))),
@@ -355,7 +355,7 @@ export function EntryCount() {
   );
 }
 
-function prediction(step: string, frame: number, result: string) {
+export function prediction(step: string, frame: number, result: string) {
   if (step === "sample") return { current: "is", next: result };
 
   if (step === "compare") return { current: "is" };
@@ -376,13 +376,30 @@ function prediction(step: string, frame: number, result: string) {
 }
 
 export default function Bigram() {
-  const { figure, sentence, step, frame, result } = useSteps();
+  const story = useSteps();
 
+  return <BigramFigure {...story} />;
+}
+export function BigramFigure({
+  figure,
+  sentence,
+  step,
+  frame,
+  result,
+  matrix,
+}: { matrix?: { row?: string; column?: string; dataset?: string; caption?: string } } & Omit<
+  ReturnType<typeof useSteps>,
+  "figure" | "sentence"
+> &
+  Partial<Pick<ReturnType<typeof useSteps>, "figure" | "sentence">>) {
   const { tokens, current, next, line } = prediction(step, frame, result);
 
-  const paired = step === "pairs" || step === "missing";
-  const sampling = step === "sample";
-  const expanding = step === "punctuation";
+  const paired = matrix?.dataset
+    ? matrix.dataset === "Pairs"
+    : step === "pairs" || step === "missing";
+
+  const sampling = matrix?.dataset ? matrix.dataset === "Words" : step === "sample";
+  const expanding = step === "punctuation" && !matrix?.dataset;
 
   const model = sampling ? words : table;
   const rows = paired ? pairs : model;
@@ -410,16 +427,17 @@ export default function Bigram() {
       <ProbabilityMatrix
         rows={rows}
         vocabulary={vocabulary}
-        current={current}
-        next={next}
+        current={matrix?.row ?? current}
+        next={matrix?.column ?? next}
         paired={paired}
         expanding={expanding}
-        highlightPairs={step === "pairs"}
+        highlightPairs={step === "pairs" && matrix?.row === undefined}
         caption={sampling ? "Next word" : "Next token"}
         axis={paired ? "Previous two tokens" : axis}
       />
       <figcaption>
-        Each row shows the probabilities of the next {sampling ? "word" : "token"}
+        {matrix?.caption ??
+          "Each row shows the probabilities of the next " + (sampling ? "word" : "token")}
       </figcaption>
     </StageFigure>
   );
@@ -456,7 +474,7 @@ export function ProbabilityMatrix({
           <tr>
             <th aria-hidden="true" />
             {vocabulary.map((word) => (
-              <th scope="col" key={word}>
+              <th scope="col" key={word} data-column={word}>
                 <span>{word}</span>
               </th>
             ))}
@@ -473,7 +491,7 @@ export function ProbabilityMatrix({
                   : ""
               }
             >
-              <th scope="row">
+              <th scope="row" data-word={word}>
                 {index === 0 && (
                   <span className="row-axis" aria-hidden="true">
                     {axis}
@@ -487,7 +505,11 @@ export function ProbabilityMatrix({
                 const cellClass = probability ? "possible" : "";
 
                 return (
-                  <td key={to} className={picked ? "picked" : cellClass}>
+                  <td
+                    key={to}
+                    data-cell={word + " → " + to}
+                    className={picked ? "picked" : cellClass}
+                  >
                     {expanding && words[word]?.The && to === "The" ? (
                       <span className="previous">
                         <span>1.0</span>

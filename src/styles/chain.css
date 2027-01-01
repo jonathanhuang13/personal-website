@@ -1,0 +1,128 @@
+.chain-graph {
+  grid-area: 1/1/3/2;
+  align-self: center;
+  text-align: center;
+  font-size: min(3.4cqw, 20px);
+}
+.chain-graph[inert] {
+  opacity: 0;
+  translate: 0 0.45em;
+}
+.chain-map {
+  position: relative;
+  aspect-ratio: 600/288;
+}
+.chain-map svg {
+  width: 100%;
+  color: color-mix(in srgb, currentColor 38%, transparent);
+  font: 23px var(--font-serif);
+}
+.chain-map path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chain-map [data-path="true"] {
+  color: var(--accent);
+}
+.chain-map button {
+  position: absolute;
+  translate: -50% -50%;
+  width: 15.66%;
+  height: 18%;
+  border: 1px solid color-mix(in srgb, currentColor 21%, transparent);
+  border-radius: 0.42em;
+  font: inherit;
+  background: var(--color-paper);
+  color: inherit;
+  display: grid;
+  place-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.chain-operator {
+  position: absolute;
+  translate: -50% -50%;
+  width: 5.4%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid;
+  color: var(--color-muted);
+  background: var(--color-paper);
+  line-height: 1;
+}
+.chain-operator > [aria-hidden] {
+  font-size: 0.83em;
+}
+.result-equation {
+  position: absolute;
+  top: calc(100% + 0.35em);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: 0.68em;
+}
+.chain-map var {
+  font-size: 1.12em;
+}
+.chain-map button[data-current="true"] {
+  background: var(--wash);
+  border-color: var(--accent);
+}
+.chain-work {
+  font-size: 0.9em;
+  display: grid;
+  place-items: center;
+  min-height: 3.9em;
+  color: var(--accent);
+}
+.chain-derivatives {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.73em;
+  margin-block: 1.5em;
+  gap: 0.8em 0.4em;
+}
+.chain-derivatives .equals {
+  grid-column: 2;
+}
+.chain-derivatives .expanded {
+  display: flex;
+  align-items: center;
+  gap: 0.18em;
+}
+.chain-derivatives .parenthesis {
+  font: 2.25em/1 var(--training-math);
+  transform: scaleX(0.7);
+}
+.story .chain-derivatives button {
+  font: inherit;
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0.14em;
+}
+.story .chain-derivatives button[data-lit] {
+  background: var(--wash);
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chain-graph {
+    transition:
+      opacity 180ms ease,
+      translate 250ms ease;
+  }
+  .chain-map :is(button, path, .chain-operator),
+  .chain-derivatives button {
+    transition:
+      color 140ms,
+      background-color 140ms,
+      border-color 140ms;
+  }
+}

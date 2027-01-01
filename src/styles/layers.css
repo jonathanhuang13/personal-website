@@ -108,32 +108,6 @@ article:has(.layer-stage[data-entered]) .token-stage .story section {
   position: sticky;
   top: var(--pin, auto);
 }
-.layer-prose > details > summary {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin-left: -1.2em;
-  padding-left: 1.2em;
-  padding-block: 12px;
-  cursor: pointer;
-  list-style: none;
-}
-.layer-prose > details > summary::-webkit-details-marker {
-  display: none;
-}
-.layer-prose > details > summary::before {
-  content: "";
-  position: absolute;
-  left: 0.2em;
-  width: 0.45em;
-  height: 0.45em;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(-45deg);
-}
-.layer-prose > details[open] > summary::before {
-  transform: rotate(45deg);
-}
 .layer-prose > section:last-child {
   min-height: calc(100svh - var(--reading));
 }

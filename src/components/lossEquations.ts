@@ -1,3 +1,4 @@
+import { links, operations, pathToOutput, variables, type Variable } from "./chainExample";
 import { renderToString } from "katex";
 
 // Render at build time. Keep each factor separate so it can focus its matrix cell.
@@ -40,4 +41,33 @@ export function lossEquations(probabilities: number[]) {
       end: math((-logLikelihood).toFixed(2)),
     },
   ];
+}
+
+export function partial(output: Variable, input: Variable) {
+  return String.raw`\frac{\partial ${output}}{\partial ${input}}`;
+}
+
+export function chainEquations() {
+  const gradients = variables.map((key) => {
+    const path = pathToOutput(key);
+    const lhs = partial("L", key);
+    const factors = path.map((input) => links[input].factor);
+    const result = factors.filter((factor) => factor !== "1").join("") || "1";
+
+    const derivatives = path
+      .map((input) => partial(links[input].to, input))
+      .join(String.raw`\cdot `);
+
+    const work = path.length > 1 ? [derivatives, factors.join(String.raw`\cdot `)] : [];
+
+    return {
+      key,
+      calculation: math(String.raw`\displaystyle ${[lhs, ...work, result].join(" = ")}`),
+    };
+  });
+
+  return {
+    gradients,
+    operations: operations.map((op) => ({ ...op, calculation: math(op.equation) })),
+  };
 }
